@@ -391,7 +391,16 @@ chmod +x install-bvm.sh
 {% endtab %}
 
 {% tab title="Windows" %}
-Coming Soon
+Run this in PowerShell to install by default for your user.
+
+```powershell
+# Install BVM
+iwr -useb https://install-bvm-windows.boxlang.io | iex
+
+# Or download and run locally
+Invoke-WebRequest -Uri https://downloads.ortussolutions.com/ortussolutions/boxlang-quick-installer/install-bvm.ps1 -OutFile install-bvm.ps1
+.\install-bvm.ps1
+```
 {% endtab %}
 {% endtabs %}
 

@@ -126,6 +126,8 @@ apk add --no-cache bash curl unzip jq openjdk21
 
 ## ⬇️ Installation
 
+### macOS / Linux
+
 ```bash
 # Install BVM (auto-installs Java 21 if needed)
 curl -fsSL https://install-bvm.boxlang.io | bash -s -- --with-jre
@@ -138,6 +140,29 @@ wget https://raw.githubusercontent.com/ortus-boxlang/boxlang-quick-installer/mai
 chmod +x install-bvm.sh
 ./install-bvm.sh --with-jre  # Auto-install Java if needed
 ```
+
+### Windows (PowerShell)
+
+```powershell
+# Install BVM
+iwr -useb https://install-bvm-windows.boxlang.io | iex
+
+# Skip the Java check
+$script = iwr -useb https://install-bvm-windows.boxlang.io
+& ([scriptblock]::Create($script.Content)) --without-jre
+
+# Install Java 21 automatically when it is missing
+$script = iwr -useb https://install-bvm-windows.boxlang.io
+& ([scriptblock]::Create($script.Content)) --with-jre
+
+# Or download and run locally
+Invoke-WebRequest -Uri https://downloads.ortussolutions.com/ortussolutions/boxlang-quick-installer/install-bvm.ps1 -OutFile install-bvm.ps1
+.\install-bvm.ps1
+```
+
+{% hint style="info" %}
+`https://install-bvm.boxlang.io` serves the macOS and Linux installer (`install-bvm.sh`). `https://install-bvm-windows.boxlang.io` serves the Windows installer (`install-bvm.ps1`).
+{% endhint %}
 
 ## 💻 Basic Usage
 
