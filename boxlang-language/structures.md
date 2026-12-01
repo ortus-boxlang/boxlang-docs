@@ -364,7 +364,7 @@ data.isEmpty()               // false
 
 // Adding/updating elements
 data.put("author", "Ortus")  // Add or update
-data.putIfAbsent("license", "Apache")  // Only if key doesn't exist
+data.putIfAbsent("license", "Apache")  // Atomic. Returns null if it inserted, or the existing value if the key was present
 data.putAll({"year": 2024, "platform": "Multi"})
 
 // Removing elements

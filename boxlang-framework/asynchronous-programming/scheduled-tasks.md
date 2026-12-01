@@ -66,7 +66,9 @@ The BoxLang configuration file located at `{BoxLangHome}/config/boxlang.json` co
     // HTTP-driven tasks to register upon startup. This block is typically populated automatically by the bx:schedule component
     // BoxLang writes task definitions to the file configured by tasksFile (default: ${boxLangHome}/config/tasks.json)
     // and reloads them on startup.
-    "tasksFile": "${boxlang-home}/config/tasks.json"
+    "tasksFile": "${boxlang-home}/config/tasks.json",
+    // Watch the tasks file and reload the affected schedulers when it changes outside of BoxLang (new in 1.20.0)
+    "reloadOnChange": false
 },
 ```
 

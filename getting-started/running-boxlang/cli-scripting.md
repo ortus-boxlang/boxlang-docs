@@ -256,6 +256,41 @@ You can also control BoxLang behavior using environment variables:
 | `BOXLANG_TRANSPILE=true` | Enable transpile mode |
 | `BOXLANG_PRINTAST=true` | Enable AST printing |
 
+### Launcher JVM Configuration
+
+_New in 1.20.0._ One convention supplies JVM options and system properties to the `boxlang` launcher and to any module launcher, such as `boxlang-miniserver` or `box`. Sources are applied from least to most specific, and the last one wins because the JVM uses the last occurrence of a repeated option.
+
+| Order | Source | Format |
+|-------|--------|--------|
+| 1 | `boxlang.options` and `boxlang.properties` in the BoxLang home | `.options`: one JVM argument per line. `.properties`: one `key=value` per line. `#` starts a comment |
+| 2 | `<launcher>.options` and `<launcher>.properties` beside the launcher that was invoked | Same as above |
+| 3 | `BOXLANG_OPTS` and `BOXLANG_PROPS` | `BOXLANG_OPTS` is a list of JVM arguments. `BOXLANG_PROPS` is `key=value` pairs separated by `;` |
+| 4 | `<LAUNCHER>_OPTS` and `<LAUNCHER>_PROPS` | Same as above |
+
+`<LAUNCHER>` comes from the file name of the launcher that was invoked, in upper case: `box` gives `BOX_OPTS`, and `boxlang-miniserver` gives `BOXLANG_MINISERVER_OPTS`. Layer 4 is skipped for the `boxlang` launcher itself, since layer 3 already applied.
+
+```bash
+# One-off heap and a system property for this run
+BOXLANG_OPTS="-Xmx2g" BOXLANG_PROPS="my.flag=true" boxlang script.bxs
+
+# Only for the MiniServer launcher
+BOXLANG_MINISERVER_OPTS="-Xmx4g" boxlang-miniserver
+```
+
+Module launchers record their own path in `BOXLANG_PROCESS_PATH`, which replaces `BOX_PROCESS_PATH`, so BoxLang resolves the right launcher name instead of guessing. A direct run falls back to the launcher it was started from. On Windows, `.env` files and `--envfile` values reach BoxLang, and arguments pass through exactly as typed.
+
+### Module Exit Codes
+
+_New in 1.20.0._ A module's `main()` can return the exit code the CLI process exits with, so modules run from scripts and CI can report success or failure.
+
+```js
+function main( args ) {
+    return validate( args ) ? 0 : 2
+}
+```
+
+Returning a number sets the exit code. Returning nothing, or a non-number, exits `0`. An exception still exits `1`. Java modules implement `runMain()` for this, and existing `void main()` modules keep working unchanged.
+
 ### `.env` Files
 
 The BoxLang CLI automatically loads environment variables from two `.env` files on every startup, in this order:

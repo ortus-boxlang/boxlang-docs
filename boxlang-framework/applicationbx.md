@@ -450,6 +450,8 @@ this.mappings = {
 };
 ```
 
+The `external` flag is enforced for remote class requests, including the root `/` mapping. A request such as `/internal/SomeClass.bx?method=remoteMethod` is rejected when `/internal` is marked `external : false`.
+
 ### Java Integration
 
 Load Java libraries and manage class loading:
