@@ -344,6 +344,8 @@ Use `getStats()` on a task to see `inetHost` and `localIp`, which tell you which
 
 ## 🔌 Beyond Scheduled Tasks
 
+See [BoxLang Clustering Services](../clustering-services.md) for the full guide to the service this feature is built on.
+
 The cluster service is deliberately separate from the scheduler. It owns **membership and node records** and never makes decisions: no leader election and no claim arbitration. Each consumer supplies its own policy. Scheduled tasks are one consumer, and the same foundation supports other clustered jobs such as cache invalidation, distributed locking or per node health aggregation.
 
 | Capability | Description |

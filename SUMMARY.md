@@ -1152,6 +1152,7 @@
   * [Scheduled Tasks](boxlang-framework/asynchronous-programming/scheduled-tasks.md)
   * [Clustered Scheduled Tasks](boxlang-framework/asynchronous-programming/clustered-scheduled-tasks.md)
   * [Schedule Component](boxlang-framework/asynchronous-programming/scheduling-component.md)
+* [Clustering Services](boxlang-framework/clustering-services.md)
 * [Components](boxlang-framework/components.md)
 * [Caching](boxlang-framework/caching/README.md)
   * [Cache Service](boxlang-framework/caching/cache-service.md)
