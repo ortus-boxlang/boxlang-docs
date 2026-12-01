@@ -173,6 +173,18 @@ bx:schedule action="run" task="nightlyCleanup";
 
 This fires the task's HTTP request right now, independent of its normal schedule.
 
+## Reloading Tasks from Disk
+
+_New in 1.20.0._ Re-read the tasks file and rebuild a scheduler from it:
+
+```javascript
+bx:schedule action="reload" scheduler="myScheduler";
+```
+
+BoxLang reads the file before it tears anything down, so a corrupted file does not wipe a running scheduler. The scheduler is then shut down, rebuilt from the tasks that belong to it, and started again.
+
+To do this automatically, set `scheduler.reloadOnChange` to `true` in `boxlang.json`. BoxLang then watches the tasks file and reloads the affected schedulers whenever the file is changed outside of BoxLang. Writes made by `bx:schedule` actions are ignored for a short grace window so the service does not reload itself.
+
 ---
 
 ## Authentication and Proxies

@@ -498,6 +498,20 @@ class {
 
 \{% hint style="info" %\} For comprehensive documentation on creating and using custom components, including advanced patterns, component scopes, and best practices, see the [Components Framework Documentation](../boxlang-framework/components.md). \{% endhint %\}
 
+### Importing CFML Custom Tag Directories
+
+_New in 1.20.0._ `cfimport` with `taglib` and `prefix` loads a directory of CFML custom tags, so each `<prefix:tagname>` call runs the matching template as a custom tag, with the same semantics as `<cf_tagname>`.
+
+```html
+<cfimport taglib="/myapp/tags" prefix="app">
+
+<app:location name="main">
+    <app:collect type="news" />
+</app:location>
+```
+
+Here `<app:location>` runs `/myapp/tags/location.cfm`. Attributes, `thisTag`, `caller`, `cfassociate` and nested tags through `getBaseTagList()` and `getBaseTagData()` work as they do for `cf_` tags. Self-closing tags and paired tags with a body are both supported. `taglib` takes a mapping or a relative path to a directory, and the import is scoped to the template that declares it. JSP tag libraries are not supported.
+
 ## 💡 Practical Examples
 
 ### Dynamic HTML Page
