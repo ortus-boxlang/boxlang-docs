@@ -77,7 +77,7 @@ curl -fsSL https://install.boxlang.io | bash
 brew install ortus-boxlang/boxlang/boxlang
 ```
 
-See all [installation options](../installation/README.md).
+The installer also installs Java 21 when your machine has none. Open a new terminal when it finishes, then run `boxlang --version`. On Windows, or to keep several versions side by side with BVM, see all [installation options](../installation/README.md).
 {% endstep %}
 
 {% step %}
