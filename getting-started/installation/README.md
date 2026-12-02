@@ -9,12 +9,12 @@ Install BoxLang with one command. The installers also install **Java 21** when y
 
 ## 🧭 Pick an installer
 
-|  | [Quick Installer](boxlang-quick-installer.md) | [BVM](boxlang-version-manager-bvm.md) |
-| --- | --- | --- |
-| Best for | One BoxLang version: servers, CI, most developers | Several versions side by side, testing, snapshots |
-| Installs | BoxLang, MiniServer, Java 21 if missing, CommandBox module | The same, plus version management |
-| Upgrade | `install-boxlang` | `bvm install latest` |
-| Switch versions | Reinstall with a version | `bvm use <version>` |
+|  | [Quick Installer](boxlang-quick-installer.md) | [BVM](boxlang-version-manager-bvm.md) | [MatchBox](../running-boxlang/matchbox.md) |
+| --- | --- | --- | --- |
+| Best for | One BoxLang version: servers, CI, most developers | Several versions side by side, testing, snapshots | No JVM: native binaries, the browser, WASI, AWS Lambda, ESP32 |
+| Installs | BoxLang, MiniServer, Java 21 if missing, CommandBox module | The same, plus version management | The MatchBox runtime, with its own version manager |
+| Upgrade | `install-boxlang` | `bvm install latest` | `mvm install latest` |
+| Switch versions | Reinstall with a version | `bvm use <version>` | `mvm use <version>` |
 
 ## 🚀 Install
 
@@ -76,21 +76,49 @@ iwr -useb https://install-bvm-windows.boxlang.io | iex
 {% endtab %}
 {% endtabs %}
 
-<figure><img src="../../.gitbook/assets/quick-installer.gif" alt="Installing BoxLang with the quick installer on Linux"><figcaption><p>The quick installer on a machine with no Java. It installs Java 21 and BoxLang, then <code>boxlang --version</code> runs.</p></figcaption></figure>
+### MatchBox
 
-Then open a new terminal, or load your profile as the installer tells you, and check it works:
+MatchBox is the Rust runtime. It needs no JVM and installs with its own version manager, `mvm`.
+
+{% tabs %}
+{% tab title="Linux / macOS" %}
+```bash
+curl -fsSL https://raw.githubusercontent.com/ortus-boxlang/matchbox-quick-installer/main/install/install.sh | bash
+mvm install latest
+mvm use latest
+```
+{% endtab %}
+
+{% tab title="Windows" %}
+Run this in PowerShell:
+
+```powershell
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/ortus-boxlang/matchbox-quick-installer/main/install/install.ps1 -OutFile install-mvm.ps1
+.\install-mvm.ps1
+```
+
+Then run `mvm install latest` and `mvm use latest`.
+{% endtab %}
+{% endtabs %}
+
+MatchBox complements the JVM runtime and does not replace it, so check [compatibility](../running-boxlang/matchbox.md) for your target.
+
+### ✅ Check it works
+
+Open a new terminal, or load your shell profile as the installer tells you, then run the command for what you installed:
 
 ```bash
-boxlang --version
+boxlang --version      # Quick Installer or BVM
+matchbox --version     # MatchBox, run mvm doctor if it is not found
 ```
 
 {% hint style="info" %}
-The installers show a short menu: **Recommended** (everything, no questions) or **Customize**. Add `--yes` to skip the menu in scripts.
+The Quick Installer and BVM show a short menu: **Recommended** (everything, no questions) or **Customize**. Add `--yes` to skip the menu in scripts.
 {% endhint %}
 
 ## ☕ Java
 
-BoxLang runs on the JVM and needs **Java 21 or newer**.
+BoxLang on the JVM needs **Java 21 or newer**. MatchBox needs no Java.
 
 * **Linux and macOS installers** use the Java 21+ you already have. If there is none, they install a Java 21 JRE for you. Pass `--without-jre` to skip that.
 * **BVM on Windows** also installs Java 21 when it is missing.
@@ -132,20 +160,10 @@ The installers cover the OS runtime and the MiniServer. For other runtimes, star
 | Servlet (WAR or JAR) | [boxlang-servlet-latest.war](https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-servlet/boxlang-servlet-latest.war), [boxlang-servlet-latest-all.jar](https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-servlet/boxlang-servlet-latest-all.jar) |
 | Spring Boot | [Spring Boot guide](../running-boxlang/spring-boot.md) |
 | Docker | [Docker guide](../running-boxlang/docker.md) |
+| MatchBox (no JVM) | [MatchBox page](../running-boxlang/matchbox.md), [online playground](https://matchbox.boxlang.io/playground/) |
 | AWS Lambda | [runtime jar](https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-aws-lambda/boxlang-aws-lambda-latest-all.jar), [starter](https://github.com/ortus-boxlang/boxlang-starter-aws-lambda) |
 | Google Cloud Functions | [runtime](https://github.com/ortus-boxlang/boxlang-google-functions), [starter](https://github.com/ortus-boxlang/boxlang-starter-google-functions) |
 | Azure Functions | [runtime](https://github.com/ortus-boxlang/boxlang-azure-functions), [starter](https://github.com/ortus-boxlang/boxlang-starter-azure-functions) |
-
-{% hint style="success" %}
-**No JVM?** BoxLang also has a Rust runtime, **MatchBox**, for native binaries, the browser, WASI, AWS Lambda and ESP32. Install it with the MatchBox Version Manager:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/ortus-boxlang/matchbox-quick-installer/main/install/install.sh | bash
-mvm install latest && mvm use latest
-```
-
-See the [MatchBox page](../running-boxlang/matchbox.md).
-{% endhint %}
 
 ## ➡️ Next steps
 
