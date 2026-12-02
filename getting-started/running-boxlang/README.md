@@ -6,7 +6,7 @@ description: BoxLang and the Multiverse!
 # Running BoxLang
 
 {% hint style="warning" %}
-Please check out our [installation page ](../installation/)to make sure you install the right runtime you want to deploy on. We are assuming you have it installed and `boxlang` and `boxlang-miniserver` are in your machine's path.
+Install BoxLang first with the [Quick Installer](../installation/boxlang-quick-installer.md) or [BVM](../installation/boxlang-version-manager-bvm.md), or pick another runtime on the [installation page](../installation/). We assume `boxlang` and `boxlang-miniserver` are on your `PATH`. If `boxlang` is not found, open a new terminal or load your shell profile, as the installer told you.
 {% endhint %}
 
 {% hint style="info" %}
@@ -49,11 +49,15 @@ This is important because inside of the home folder, you can have several folder
 Please note that each runtime can have a different location for the BoxLang home. So make sure you read each of the runtime's docs to see where each goes.
 {% endhint %}
 
+{% hint style="info" %}
+The Linux and macOS installers set `BOXLANG_HOME` to `~/.boxlang` unless you already set it. The Windows quick installer sets it to `<install folder>\home`, which is `C:\boxlang\home` by default. See [what the Quick Installer sets](../installation/boxlang-quick-installer.md#environment).
+{% endhint %}
+
 <table><thead><tr><th width="257">Folder/FIle</th><th>Description</th></tr></thead><tbody><tr><td><code>/classes</code></td><td>Where all the compiled classes will be stored</td></tr><tr><td><code>/config</code></td><td>Where configuration files are stored for the runtime</td></tr><tr><td><code>/config/boxlang.json</code></td><td>The <a href="../configuration.md">runtime configuration file</a>. Here is where you can configure all the settings, caches, datasources, compiler information, and so much more.</td></tr><tr><td><code>/global</code></td><td>Where global BoxLang classes and component templates can be stored for the entire runtime</td></tr><tr><td><code>/lib</code></td><td>You can place any *.jar files here, and they will be loaded into the runtime at startup. This is a great place to put third-party jars that will be available at runtime.</td></tr><tr><td><code>/logs</code></td><td>All log files will be stored here</td></tr><tr><td><code>/modules</code></td><td>Here is where the BoxLang modules are installed and will be available for the entire operating system binary.</td></tr><tr><td><code>version.properties</code></td><td>The version information of the installed runtime.</td></tr></tbody></table>
 
 ### Start the REPL <a href="#start-the-repl-8" id="start-the-repl-8"></a>
 
-The first thing you can do is start up the BoxLang REPL, make sure the insaller has added your installation directory to the `PATH` system variable.
+The first thing you can do is start up the BoxLang REPL, make sure the installer has added your installation directory to the `PATH` system variable. Open a new terminal after installing so the change takes effect.
 
 {% tabs %}
 {% tab title="Mac/*nix" %}
