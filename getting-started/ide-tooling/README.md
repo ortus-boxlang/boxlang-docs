@@ -136,7 +136,7 @@ Enhanced syntax highlighting solutions for various platforms and applications.
 
 ### Multi-Platform Highlighters
 
-Collection of syntax highlighters for embedding BoxLang code in documentation, websites, and applications across different platforms and libraries.
+Collection of syntax highlighters for embedding BoxLang code in documentation, websites, and applications across different platforms and libraries, including **PrismJS** (Prism v2) and SyntaxHighlighter.
 
 {% content-ref url="syntax-highlighters.md" %}
 [syntax-highlighters.md](syntax-highlighters.md)
