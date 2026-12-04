@@ -484,7 +484,7 @@ http( "https://api.example.com/users" )
 #### Pattern 3: Retry with Circuit Breaker
 
 {% hint style="info" %}
-For plain retries with a delay, backoff and `Retry-After` support, use the built in [Retrying Requests](#retrying-requests) (`withRetry()`). This pattern adds a circuit breaker on top, which stops sending requests altogether after repeated failures.
+For plain retries with a delay, backoff and `Retry-After` support, use the built in [Retrying Requests](#-retrying-requests) (`withRetry()`). This pattern adds a circuit breaker on top, which stops sending requests altogether after repeated failures.
 {% endhint %}
 
 ```js
@@ -633,7 +633,7 @@ The HTTP component accepts many attributes to control request behavior. Below ar
 | `proxyUser` | string | | The proxy server username for authentication. Requires `proxyPassword`. |
 | `proxyPassword` | string | | The proxy server password for authentication. Requires `proxyUser`. |
 | `httpVersion` | string | HTTP/2 | The HTTP protocol version to use: `HTTP/1.1` or `HTTP/2`. |
-| `retry` | numeric or struct | 0 | **New in 1.20.0.** The number of times to retry a failed request, or a struct of retry options. `0` turns retry off. See [Retrying Requests](#retrying-requests). |
+| `retry` | numeric or struct | 0 | **New in 1.20.0.** The number of times to retry a failed request, or a struct of retry options. `0` turns retry off. See [Retrying Requests](#-retrying-requests). |
 | `retryDelay` | numeric | 1 | **New in 1.20.0.** Seconds to wait between attempts. |
 | `retryOn` | array or string | 408,429,502,503,504 | **New in 1.20.0.** The status codes that trigger a retry, as an array or a comma list. |
 | `retryBackoff` | string | fixed | **New in 1.20.0.** `fixed` waits `retryDelay` every time. `exponential` doubles the wait every attempt. |
@@ -1532,7 +1532,7 @@ http( url )
 
 #### Retry
 
-New in 1.20.0. See [Retrying Requests](#retrying-requests) for the details.
+New in 1.20.0. See [Retrying Requests](#-retrying-requests) for the details.
 
 ```js
 http( url )
