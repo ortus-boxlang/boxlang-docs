@@ -36,6 +36,13 @@ onChunk=[function]
 onMessage=[function]
 onError=[function]
 onComplete=[function]
+retry=[any]
+retryDelay=[any]
+retryOn=[any]
+retryBackoff=[string]
+retryMaxDelay=[any]
+retryWhen=[function]
+onRetry=[function]
 proxyServer=[string]
 proxyPort=[any]
 proxyUser=[string]
@@ -85,6 +92,13 @@ workstation=[string] />
 | `onMessage` | `function` | `false` |  |  |
 | `onError` | `function` | `false` | A callback function to handle errors during the HTTP request. Receives a struct with: error (exception), message (error message), result (HTTPResult struct with partial data). Called for both streaming and non-streaming<br>                    requests. Optional. |  |
 | `onComplete` | `function` | `false` | A callback function called when the HTTP request completes successfully. Receives a struct with: result (HTTPResult struct), statusCode, success (boolean). Called after all chunks in streaming mode. Optional. |  |
+| `retry` | `any` | `false` | The number of times to retry a failed request, or a struct of retry options (times, delay, on, backoff, maxDelay, when, onRetry). Default 0, no retries. | `0` |
+| `retryDelay` | `any` | `false` | Seconds to wait between attempts. Default 1. | `1` |
+| `retryOn` | `any` | `false` | Status codes that trigger a retry, as an array or a comma list. Default 408,429,502,503,504. Timeouts are 408 and connection failures are 502. | `408,429,502,503,504` |
+| `retryBackoff` | `string` | `false` | Wait strategy, fixed or exponential (doubles every attempt). Default fixed. | `fixed` |
+| `retryMaxDelay` | `any` | `false` | Longest wait in seconds, also the limit for a Retry-After header. If the server asks for more, retrying stops and that response is returned. Default 60. | `60` |
+| `retryWhen` | `function` | `false` | A function ( httpResult ) returning true to retry, in addition to retryOn. Optional. |  |
+| `onRetry` | `function` | `false` | A function ( attempt, httpResult, waitSeconds ) called before each wait. Optional. |  |
 | `proxyServer` | `string` | `false` | The hostname or IP address of the proxy server. Required if using a proxy. |  |
 | `proxyPort` | `any` | `false` | The port number of the proxy server. Required if using a proxy. |  |
 | `proxyUser` | `string` | `false` | The username for proxy authentication. Required if proxyPassword is provided. |  |
