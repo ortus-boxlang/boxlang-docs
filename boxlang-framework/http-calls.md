@@ -483,6 +483,10 @@ http( "https://api.example.com/users" )
 
 #### Pattern 3: Retry with Circuit Breaker
 
+{% hint style="info" %}
+For plain retries with a delay, backoff and `Retry-After` support, use the built in [Retrying Requests](#-retrying-requests) (`withRetry()`). This pattern adds a circuit breaker on top, which stops sending requests altogether after repeated failures.
+{% endhint %}
+
 ```js
 circuitBreaker = {
     failures: 0,
@@ -629,6 +633,13 @@ The HTTP component accepts many attributes to control request behavior. Below ar
 | `proxyUser` | string | | The proxy server username for authentication. Requires `proxyPassword`. |
 | `proxyPassword` | string | | The proxy server password for authentication. Requires `proxyUser`. |
 | `httpVersion` | string | HTTP/2 | The HTTP protocol version to use: `HTTP/1.1` or `HTTP/2`. |
+| `retry` | numeric or struct | 0 | **New in 1.20.0.** The number of times to retry a failed request, or a struct of retry options. `0` turns retry off. See [Retrying Requests](#-retrying-requests). |
+| `retryDelay` | numeric | 1 | **New in 1.20.0.** Seconds to wait between attempts. |
+| `retryOn` | array or string | 408,429,502,503,504 | **New in 1.20.0.** The status codes that trigger a retry, as an array or a comma list. |
+| `retryBackoff` | string | fixed | **New in 1.20.0.** `fixed` waits `retryDelay` every time. `exponential` doubles the wait every attempt. |
+| `retryMaxDelay` | numeric | 60 | **New in 1.20.0.** The longest wait in seconds, for the backoff and for a `Retry-After` header. |
+| `retryWhen` | function | | **New in 1.20.0.** A function `( httpResult )` that returns `true` to retry, in addition to `retryOn`. |
+| `onRetry` | function | | **New in 1.20.0.** A function `( attempt, httpResult, waitSeconds )` called before each wait. |
 
 ### ⚡ HTTP/2 Support
 
@@ -980,6 +991,136 @@ switch ( result.statusCode ) {
         writeOutput( "Unexpected status: #result.statusCode#" );
 }
 ```
+
+## 🔁 Retrying Requests
+
+**New in BoxLang 1.20.0.** Retry a request that fails for a transient reason, such as a rate limit (`429`), a gateway error or a timeout, without writing the loop yourself. Retry is **off** until you set a retry count.
+
+{% tabs %}
+{% tab title="http() BIF" %}
+```js
+// Retry up to 3 more times. Waits 1 second between attempts.
+result = http( "https://api.example.com/data" )
+    .withRetry( 3 )
+    .send()
+
+// Every option in one struct
+result = http( "https://api.example.com/data" )
+    .withRetry( {
+        times    : 5,
+        delay    : 2,
+        backoff  : "exponential",
+        maxDelay : 30,
+        on       : [ 429, 503 ]
+    } )
+    .send()
+```
+{% endtab %}
+
+{% tab title="bx:http Component" %}
+```js
+bx:http
+    url="https://api.example.com/data"
+    retry="3"
+    retryDelay="2"
+    retryBackoff="exponential"
+    retryMaxDelay="30"
+    retryOn="429,503"
+    result="result";
+```
+{% endtab %}
+{% endtabs %}
+
+### What Gets Retried
+
+A request is retried when the status code is in the `retryOn` list **or** the `retryWhen` function returns `true`.
+
+* **Default `retryOn`:** `408`, `429`, `502`, `503` and `504`.
+* **Timeouts** are reported as `408`, so they are retried by default. Each attempt gets its own `timeout`.
+* **Connection failures** such as a refused connection or a DNS failure are reported as `502`, so they are retried by default.
+* **Anything else**, such as `400`, `401`, `404` or `500`, is returned as is unless you add it to `retryOn` or match it in `retryWhen`.
+* **`retryOn`** takes an array (`[ 429, 503 ]`), a comma list (`"429,503"`) or a single number. An empty array retries on no status code, so only `retryWhen` decides.
+
+```js
+// Retry a 200 that says the job is not ready yet
+result = http( "https://api.example.com/jobs/42" )
+    .withRetry( 10 )
+    .withRetryDelay( 2 )
+    .withRetryWhen( ( httpResult ) -> httpResult.fileContent contains "pending" )
+    .send()
+```
+
+### Retry Options
+
+| Option | Fluent method | Component attribute | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `times` | `withRetry( times )` | `retry` | `0` | The number of **retries**. A request with `times : 3` is sent up to 4 times. `0` turns retry off. |
+| `delay` | `withRetryDelay( seconds )` | `retryDelay` | `1` | Seconds to wait between attempts. Fractions such as `0.5` work. |
+| `on` | `withRetryOn( codes )` | `retryOn` | `408,429,502,503,504` | The status codes that trigger a retry. |
+| `backoff` | `withRetryBackoff( type )` | `retryBackoff` | `fixed` | `fixed` or `exponential`. |
+| `maxDelay` | `withRetryMaxDelay( seconds )` | `retryMaxDelay` | `60` | The longest wait in seconds. |
+| `when` | `withRetryWhen( fn )` | `retryWhen` | | `( httpResult )` returns `true` to retry. |
+| `onRetry` | `onRetry( fn )` | `onRetry` | | `( attempt, httpResult, waitSeconds )` called before each wait. |
+
+`withRetry()` takes a number or a struct with any of the option names above. The struct keys are not case sensitive, and an unknown key throws. The struct and the companion methods mix freely, and **the last call wins for each setting**:
+
+```js
+http( url )
+    .withRetry( { times : 3, delay : 5 } )
+    .withRetryDelay( 1 )      // delay is now 1
+    .withRetryOn( [ 500 ] )   // retry only on 500
+    .send()
+
+// withRetry( 0 ) turns it off again
+http( url ).withRetry( 3 ).withRetry( 0 ).send()
+```
+
+On the component, the `retry` attribute also takes a struct, and the struct wins over the separate `retryDelay`, `retryOn` and other attributes.
+
+### Waiting Between Attempts
+
+* **`fixed`** waits `delay` seconds every time.
+* **`exponential`** waits `delay`, then `delay * 2`, then `delay * 4` and so on, never more than `maxDelay`. With `delay : 1` and `maxDelay : 30` the waits are 1, 2, 4, 8, 16, 30, 30 seconds.
+* **`Retry-After`.** When the response has a `Retry-After` header, as a number of seconds or as an HTTP date, that value is the wait instead of the backoff. A date in the past means no wait. A header BoxLang cannot read is ignored and the normal wait applies.
+* **A `Retry-After` longer than `maxDelay` stops retrying.** If a server asks you to come back in 10 minutes and `maxDelay` is 60 seconds, BoxLang does not wait. It returns that response, so you can decide what to do.
+
+```js
+result = http( "https://api.example.com/data" )
+    .withRetry( 5 )
+    .withRetryMaxDelay( 30 )
+    .onRetry( ( attempt, httpResult, waitSeconds ) => {
+        println( "Attempt #attempt# got #httpResult.statusCode#, waiting #waitSeconds#s" )
+    } )
+    .send()
+```
+
+### The Final Result
+
+* **`onError`, `onComplete` and `throwOnError` apply to the final result only.** If the second attempt succeeds, `onError` never runs and `throwOnError` never throws. If every attempt fails, they run once, for the last one.
+* **`onRetry` is the per attempt hook.** The `httpResult` it receives is the struct of the attempt that just failed, and later attempts do not overwrite it.
+* **`retryCount`.** The result struct has a `retryCount` key with the number of retries that happened, `0` when none did or when retry is off.
+* **The request is sent again as is.** The method, headers, parameters and body are replayed on every attempt.
+* **Interceptors and client statistics** still see every attempt.
+* **`sendAsync()`** retries too.
+
+```js
+result = http( "https://api.example.com/data" )
+    .withRetry( 3 )
+    .throwOnError( true )
+    .send()   // throws only after the 4th attempt fails
+```
+
+### Streaming Requests
+
+A request is **not** retried once a streaming chunk callback (`onChunk`, `onBinaryChunk` or a Server-Sent Events handler) has fired, because a retry would replay chunks your code has already handled. A binary or SSE stream that is rejected before any chunk arrives, for example with a `503`, is retried like any other request.
+
+### Invalid Settings
+
+Retry settings are validated when you set them, before any request is sent. A negative or non-numeric `times`, `delay` or `maxDelay`, a `retryOn` code outside `100` to `599` or with a decimal part, a `backoff` other than `fixed` or `exponential`, a `when` or `onRetry` that is not a function, and an unknown struct key all throw an exception.
+
+{% hint style="info" %}
+Retrying makes a request more than once. Only retry requests that are safe to repeat, such as `GET`, or `POST` calls your API treats as idempotent. For a call that must not run twice, use an idempotency key header or keep `retryOn` to `429` and `503`.
+{% endhint %}
 
 ## 🔄 Redirects
 
@@ -1387,6 +1528,22 @@ http( url )
 http( url )
     .withBasicAuth( "username", "password" )
     .send();
+```
+
+#### Retry
+
+New in 1.20.0. See [Retrying Requests](#-retrying-requests) for the details.
+
+```js
+http( url )
+    .withRetry( 3 )                          // retry up to 3 times, or pass a struct of options
+    .withRetryDelay( 2 )                     // seconds between attempts
+    .withRetryOn( [ 429, 503 ] )             // status codes to retry, an array or a comma list
+    .withRetryBackoff( "exponential" )       // "fixed" or "exponential"
+    .withRetryMaxDelay( 30 )                 // longest wait in seconds, also caps Retry-After
+    .withRetryWhen( ( r ) -> r.statusCode == 202 )  // retry on any condition
+    .onRetry( ( attempt, r, wait ) => println( "retry #attempt#" ) )
+    .send()
 ```
 
 ### Response Transformers
