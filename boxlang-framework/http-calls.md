@@ -1031,7 +1031,7 @@ bx:http
 {% endtab %}
 {% endtabs %}
 
-### 🔹 What Gets Retried
+### What Gets Retried
 
 A request is retried when the status code is in the `retryOn` list **or** the `retryWhen` function returns `true`.
 
@@ -1050,7 +1050,7 @@ result = http( "https://api.example.com/jobs/42" )
     .send()
 ```
 
-### 🔹 Retry Options
+### Retry Options
 
 | Option | Fluent method | Component attribute | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -1077,7 +1077,7 @@ http( url ).withRetry( 3 ).withRetry( 0 ).send()
 
 On the component, the `retry` attribute also takes a struct, and the struct wins over the separate `retryDelay`, `retryOn` and other attributes.
 
-### 🔹 Waiting Between Attempts
+### Waiting Between Attempts
 
 * **`fixed`** waits `delay` seconds every time.
 * **`exponential`** waits `delay`, then `delay * 2`, then `delay * 4` and so on, never more than `maxDelay`. With `delay : 1` and `maxDelay : 30` the waits are 1, 2, 4, 8, 16, 30, 30 seconds.
@@ -1094,7 +1094,7 @@ result = http( "https://api.example.com/data" )
     .send()
 ```
 
-### 🔹 The Final Result
+### The Final Result
 
 * **`onError`, `onComplete` and `throwOnError` apply to the final result only.** If the second attempt succeeds, `onError` never runs and `throwOnError` never throws. If every attempt fails, they run once, for the last one.
 * **`onRetry` is the per attempt hook.** The `httpResult` it receives is the struct of the attempt that just failed, and later attempts do not overwrite it.
@@ -1110,11 +1110,11 @@ result = http( "https://api.example.com/data" )
     .send()   // throws only after the 4th attempt fails
 ```
 
-### 🔹 Streaming Requests
+### Streaming Requests
 
 A request is **not** retried once a streaming chunk callback (`onChunk`, `onBinaryChunk` or a Server-Sent Events handler) has fired, because a retry would replay chunks your code has already handled. A binary or SSE stream that is rejected before any chunk arrives, for example with a `503`, is retried like any other request.
 
-### 🔹 Invalid Settings
+### Invalid Settings
 
 Retry settings are validated when you set them, before any request is sent. A negative or non-numeric `times`, `delay` or `maxDelay`, a `retryOn` code outside `100` to `599` or with a decimal part, a `backoff` other than `fixed` or `exponential`, a `when` or `onRetry` that is not a function, and an unknown struct key all throw an exception.
 
