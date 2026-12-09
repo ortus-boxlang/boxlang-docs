@@ -390,7 +390,7 @@ The logical database to connect to in Redis (0-15). Redis Cluster does not suppo
 
 **Applies to:** All modes **Type:** string **Default:** Empty
 
-The Redis username for [ACL-based authentication](https://docs.redis.com/latest/rs/security/access-control/manage-users/add-users/). Only required when user-level access control is enabled.
+The Redis username for [ACL-based authentication](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/). Only required when user-level access control is enabled.
 
 #### password
 
