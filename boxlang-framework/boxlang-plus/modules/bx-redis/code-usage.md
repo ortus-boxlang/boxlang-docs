@@ -569,7 +569,55 @@ cache( "redis" ).clear( cacheFilter( "query:*" ) );
 cache( "redis" ).clearAll();
 ```
 
+### Clearing by Key Prefix
+
+Use `redisClearByPrefix()` to clear every key that starts with one or more literal prefixes. Redis does the matching with `SCAN` and removes keys with batched `UNLINK`, so key names never travel to your application. On Redis Cluster every master node is swept. It works with the standalone, sentinel and cluster providers.
+
+```js
+// One prefix
+result = redisClearByPrefix( "redis", "user-sessions:" )
+
+// Several prefixes, capped at 100,000 keys
+result = redisClearByPrefix(
+    cacheName = "redis",
+    prefix    = [ "feeds-", "index-" ],
+    maxKeys   = 100000
+)
+
+writeOutput( "Deleted #result.deleted# keys in #result.durationMs# ms" )
+```
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cacheName` | string | Yes | Name of the Redis cache |
+| `prefix` | string or array | Yes | Literal start of the keys to clear, without the cache `keyprefix` |
+| `maxKeys` | numeric | No | Most keys to remove. `0` (default) means no limit |
+
+It returns a struct:
+
+| Key | Description |
+| --- | --- |
+| `cacheName` | The cache that was cleared |
+| `prefixes` | The prefixes used |
+| `deleted` | Number of keys removed |
+| `nodes` | Number of Redis nodes swept |
+| `durationMs` | Time taken in milliseconds |
+| `truncated` | `true` when it stopped at `maxKeys` and more matching keys may remain |
+
+**Safety notes:**
+
+* Only keys of the given cache are touched. Other caches and applications sharing the same Redis are never reached.
+* Prefixes are literal. The characters `* ? [ ] \` are not wildcards.
+* Keys follow the cache's `cacheKeyCaseSensitivity` rules.
+* The cache size counter is kept in step.
+* An empty prefix removes every key of the cache. It is refused on a cache without a `keyprefix`.
+* Each prefix is one pass over the keyspace. Group keys that share a start under one prefix and keep the list short.
+
 ### Cache Statistics
+
+{% hint style="info" %}
+`getSize()` is O(1) and reads a per-cache counter. Enable [`trackExpirations`](README.md#trackexpirations) to keep it exact when keys expire by TTL.
+{% endhint %}
 
 ```js
 // Get cache statistics

@@ -9,6 +9,10 @@ description: With the BoxLang Redis Module, connect to Redis instances, clusters
 This module is only available to [+/++ subscribers only](https://www.boxlang.io/plans) but can be installed in conjunction with the [`bx-plus` Module](../bx-plus/) with a limited trial.
 {% endhint %}
 
+{% hint style="success" %}
+**Latest release: v1.2.0.** See what is new in the [changelog on ForgeBox](https://forgebox.io/view/bx-redis).
+{% endhint %}
+
 This module will enhance your language by allowing you to connect to Redis instances, clusters, or sentinel instances. Here are some features:
 
 * Add native Redis functionality to the language
@@ -96,6 +100,7 @@ This module registers the following Built-In Functions (BIFs) and Components to 
 | `redisGetConnectionPool()` | Get the Jedis connection pool for non-clustered Redis caches | [API Usage](api-usage.md#redisgetconnectionpool) |
 | `redisGetCluster()` | Get the Redis cluster connection for clustered deployments | [API Usage](api-usage.md#redisgetcluster) |
 | `redisGetClusterNodes()` | Get a map of all cluster node connections | [API Usage](api-usage.md#redisgetclusternodes) |
+| `redisClearByPrefix()` | Clear the keys of a cache that start with one or more prefixes, without pulling keys into the app | [Code Usage](code-usage.md#clearing-by-key-prefix) |
 | `redisPublish()` | Publish a message to a Redis channel | [Publish/Subscribe](publish-subscribe.md#redispublish) |
 | `redisSubscribe()` | Subscribe to Redis channels using a listener | [Publish/Subscribe](publish-subscribe.md#redissubscribe) |
 
@@ -173,6 +178,7 @@ This table shows all available settings across all Redis deployment modes:
 | `idleConnections`         | ✅          | ❌       | ✅        | numeric | `5`             | Initial idle connections                     |
 | `maxIdleTime`             | ❌          | ✅       | ✅        | numeric | `30000`         | Max idle time before eviction (ms)           |
 | `maxAttempts`             | ❌          | ✅       | ✅        | numeric | `10`            | Maximum connection attempts                  |
+| `trackExpirations`        | ✅          | ✅       | ✅        | boolean | `false`         | Keep `getSize()` exact when TTLs expire keys |
 
 ### 🔧 boxlang.json Configuration
 
@@ -384,7 +390,7 @@ The logical database to connect to in Redis (0-15). Redis Cluster does not suppo
 
 **Applies to:** All modes **Type:** string **Default:** Empty
 
-The Redis username for [ACL-based authentication](https://docs.redis.com/latest/rs/security/access-control/manage-users/add-users/). Only required when user-level access control is enabled.
+The Redis username for [ACL-based authentication](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/). Only required when user-level access control is enabled.
 
 #### password
 
@@ -476,6 +482,20 @@ Initial number of idle connections to create when the pool starts. These connect
 **Applies to:** Cluster, Sentinel **Type:** numeric **Default:** `30000`
 
 Maximum time in milliseconds a connection can remain idle before being evicted from the pool.
+
+### 📏 Cache Size Tracking
+
+#### trackExpirations
+
+**Applies to:** All modes **Type:** boolean **Default:** `false`
+
+`getSize()` is O(1). It reads a per-cache counter instead of scanning the keyspace, so it is safe to call from monitoring on large keyspaces, including Valkey Serverless and AWS ElastiCache. The counter changes when entries are added, removed, or cleared through the cache.
+
+When keys expire by TTL, the counter can slightly over-count. Set `trackExpirations` to `true` to subscribe to Redis keyspace expiry notifications so the counter decrements on expiry.
+
+{% hint style="warning" %}
+Requires `notify-keyspace-events` on the server to include `Kx` (for example `Kx` or `KEA`) and a non-empty `keyprefix`. On Valkey Serverless and AWS ElastiCache this needs a parameter group change, as it cannot be set from the client.
+{% endhint %}
 
 ### 🔄 Retry & Failover Settings
 

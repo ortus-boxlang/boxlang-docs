@@ -368,7 +368,8 @@ try {
 ### Performance Considerations
 
 * **Use pipelining** - For bulk operations to reduce round trips
-* **Avoid KEYS command** - Use SCAN in production environments
+* **Avoid KEYS command** - Use SCAN in production environments. The module itself uses cursor-based `SCAN` for key enumeration and clearing
+* **Clear by prefix** - Use [`redisClearByPrefix()`](code-usage.md#clearing-by-key-prefix) instead of enumerating keys to delete them
 * **Connection pooling** - Reuse connections via the pool
 * **Cluster awareness** - Use cluster-aware operations for distributed caches
 
