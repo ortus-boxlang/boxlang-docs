@@ -978,7 +978,7 @@ The CLI runner is ideal for:
 * **📊 Data Processing**: Run ETL jobs and data synchronization tasks
 * **🔍 Monitoring**: Execute health checks and system monitoring tasks
 
-This will instantiate the scheduler, configure it, start it, and run it until it's manually stopped or all tasks complete (for one-off tasks).
+This will instantiate the scheduler, configure it, start it, and run it until you stop it with `Ctrl+C` or `SIGTERM`. The process always keeps running until it is stopped, even when every task is a one-off task that has already finished. On shutdown, tasks that are still running get `scheduler.shutdownGraceSeconds` to finish before they are interrupted.
 
 </details>
 
