@@ -1012,6 +1012,7 @@
     * [Troubleshooting](boxlang-framework/boxlang-plus/modules/bx-redis/troubleshooting.md)
     * [Reference](boxlang-framework/boxlang-plus/modules/bx-redis/reference/README.md)
     * [Built-In Functions](boxlang-framework/boxlang-plus/modules/bx-redis/reference/built-in-functions/README.md)
+      * [RedisClearByPrefix](boxlang-framework/boxlang-plus/modules/bx-redis/reference/built-in-functions/RedisClearByPrefix.md)
       * [RedisGetCluster](boxlang-framework/boxlang-plus/modules/bx-redis/reference/built-in-functions/RedisGetCluster.md)
       * [RedisGetClusterNodes](boxlang-framework/boxlang-plus/modules/bx-redis/reference/built-in-functions/RedisGetClusterNodes.md)
       * [RedisGetConnectionPool](boxlang-framework/boxlang-plus/modules/bx-redis/reference/built-in-functions/RedisGetConnectionPool.md)
