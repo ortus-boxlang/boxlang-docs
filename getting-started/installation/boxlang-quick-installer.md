@@ -75,8 +75,11 @@ Commands installed:
 | --- | --- |
 | `boxlang`, `bx` | The BoxLang runtime and [REPL](../running-boxlang/README.md) |
 | `boxlang-miniserver`, `bx-miniserver` | The [MiniServer](../running-boxlang/miniserver.md) |
+| `box` | [CommandBox](https://commandbox.ortusbooks.com/), installed as the `bx-cli` module |
 | `bx-module` | Install and manage [modules](modules.md) |
 | `install-boxlang` | This installer, for upgrades and removal |
+
+The launchers that wrap a module — `box` included — record their own path in `BOXLANG_PROCESS_PATH` unless it is already set, so a program that starts one of them again (a service, for example) can reuse the same launcher. They also resolve the BoxLang interpreter from `BOXLANG_INSTALL_HOME` first, both when they are created and when they run.
 
 {% hint style="info" %}
 No administrator needed. An account without `sudo` rights gets BoxLang and Java in its home folder.

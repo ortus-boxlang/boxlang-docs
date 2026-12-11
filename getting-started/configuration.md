@@ -81,7 +81,7 @@ BoxLang gives you the ability to override any of the runtime configuration or mo
 
 The variable names can be either snake-cased or dot-delimited.  For example `BOXLANG_DEBUGMODE=true`  will work the same as `boxlang.debugMode=true`  to set the entire runtime in to debug mode. &#x20;
 
-This convention allows  you to make granular changes to sub-segments of the configuration without overriding parent items.   JSON is also allowed when overriding config settings.  For example, if I wanted to set the runtime logging level to trace without putting the runtime in to DebugMode, I could set the environment variable: `boxlang.logging.loggers.runtime.level=TRACE`  or add the JVM arg `-Dboxlang.logging.loggers.runtime.level=TRACE`
+This convention allows  you to make granular changes to sub-segments of the configuration without overriding parent items.  Struct settings accept JSON, and list settings take a comma-separated value, so `boxlang.modulesDirectory=./modules,~/.boxlang/modules` or `BOXLANG_MODULESDIRECTORY=./modules,~/.boxlang/modules` replaces the module search list.  For example, if I wanted to set the runtime logging level to trace without putting the runtime in to DebugMode, I could set the environment variable: `boxlang.logging.loggers.runtime.level=TRACE`  or add the JVM arg `-Dboxlang.logging.loggers.runtime.level=TRACE`
 
 ### Environment Variable Substitution
 

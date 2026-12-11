@@ -277,7 +277,15 @@ BOXLANG_OPTS="-Xmx2g" BOXLANG_PROPS="my.flag=true" boxlang script.bxs
 BOXLANG_MINISERVER_OPTS="-Xmx4g" boxlang-miniserver
 ```
 
-Module launchers record their own path in `BOXLANG_PROCESS_PATH`, which replaces `BOX_PROCESS_PATH`, so BoxLang resolves the right launcher name instead of guessing. A direct run falls back to the launcher it was started from. On Windows, `.env` files and `--envfile` values reach BoxLang, and arguments pass through exactly as typed.
+Module launchers record their own path in `BOXLANG_PROCESS_PATH`, so BoxLang resolves the right launcher name instead of guessing, and a nested launcher keeps the outermost path. A direct run falls back to the launcher it was started from. On Windows, `.env` files and `--envfile` values reach BoxLang, and arguments pass through exactly as typed.
+
+A launcher created for a module's `boxlang.executable` also has to name the BoxLang runtime, because services, cron jobs and shells that never sourced your profile have no BoxLang on `PATH`. The interpreter is resolved in this order:
+
+1. `BOXLANG_INSTALL_HOME/bin/boxlang`. This is checked both when the launcher is created and every time it runs, so a process that sets `BOXLANG_INSTALL_HOME` overrides the interpreter pinned into the launcher.
+2. The installer's own `<install folder>/bin/boxlang`, then whatever `boxlang` resolves to on `PATH`. This is what gets pinned into the launcher.
+3. When none of those exist, the launcher carries a bare `boxlang` and depends on the caller's `PATH` exactly as it did before.
+
+The BoxLang quick installer, `bx-module`, and CommandBox when it installs a BoxLang module all follow this same order.
 
 ### Module Exit Codes
 
