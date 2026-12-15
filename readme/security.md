@@ -53,6 +53,6 @@ Together, these practices give Ortus Solutions a proactive, transparent, layered
 | Security portal | [GitHub Security](https://github.com/ortus-boxlang/BoxLang/security) |
 | Security policy | [Security policy](https://github.com/ortus-boxlang/BoxLang/security/policy) |
 | Automated security scanning | [security-scans workflow](https://github.com/ortus-boxlang/BoxLang/actions/workflows/security-scans.yml) |
-| Release downloads and SBOMs | [downloads.ortussolutions.com](https://downloads.ortussolutions.com/ortussolutions/boxlang/) |
+| Release SBOMs and checksums | [Software Bill of Materials](../getting-started/configuration/security.md#software-bill-of-materials-sbom) |
 | Release history | [GitHub releases](https://github.com/ortus-boxlang/BoxLang/releases) |
 | Security contact | [security@ortussolutions.com](mailto:security@ortussolutions.com) |
