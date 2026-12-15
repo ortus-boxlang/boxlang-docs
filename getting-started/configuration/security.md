@@ -35,6 +35,10 @@ This segment is where you can configure the security elements of BoxLang under t
 ```
 {% endcode %}
 
+{% hint style="info" %}
+For how Ortus finds, prevents, and fixes vulnerabilities across BoxLang and its supply chain, see [Vulnerability Management & Security Practices](../../readme/security.md).
+{% endhint %}
+
 ## Allowed File Operation Extensions
 
 An explicit whitelist of file extensions that are allowed to be uploaded - overrides any values in the `disallowedWriteExtensions`

@@ -2,6 +2,7 @@
 
 * [Introduction](README.md)
   * [Contributing Guide](readme/contributing-guide.md)
+  * [Security Practices](readme/security.md)
   * [Release History](readme/release-history/README.md)
     * [1.20.x](readme/release-history/1.20.0.md)
     * [1.19.x](readme/release-history/1.19.0.md)
