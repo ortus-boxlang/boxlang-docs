@@ -17,6 +17,20 @@ SocketNew( type=[any], options=[struct] )
 
 An unknown type or option throws a `BoxSocketException`.
 
+## Handlers
+
+The socket that `socketNew()` returns can call functions instead of making you wait. Handlers run on a thread of their own for each socket.
+
+| Method | The function is called with |
+|--------|-----------------------------|
+| `listen( fn )`, `onAccept( fn )` | The client socket, for each client |
+| `onOpen( fn )` | The socket, once when the loop starts |
+| `onLine( fn )`, `onData( fn )`, `onDatagram( fn )` | The line, bytes or datagram struct, then the socket |
+| `onError( fn )` | The error, then the socket |
+| `onClose( fn )` | The socket, once when it closes |
+
+See [Handlers](../../../../boxlang-framework/sockets/README.md#handlers). Events are written to the `socket` logger.
+
 ## Examples
 
 ### A TCP server and client

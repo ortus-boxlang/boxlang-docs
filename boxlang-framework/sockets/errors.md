@@ -42,6 +42,26 @@ try {
 | any call on a closed socket | `BoxSocketException` |
 | a certificate that is not trusted, or not valid for the host | `BoxSocketException`: the TLS handshake failed |
 
+## Errors in Handlers
+
+Errors in [handlers](README.md#handlers) cannot be thrown to your script, because no script is waiting. Instead:
+
+| What failed | What happens |
+| :--- | :--- |
+| A handler threw | The error is logged to `socket.log` and passed to `onError( error, socket )`. Reading goes on. |
+| A handler threw and there is no `onError` | The error is logged and the socket is closed. |
+| A read failed (the connection broke) | The error is logged and passed to `onError`, then the socket is closed and `onClose` runs. |
+| `onError` itself threw | The error is logged and the socket is closed. |
+
+```js
+socketNew( "tcp" ).connect( "10.0.0.7", 9100 )
+    .onError( ( error, socket ) => println( "device: " & error.message ) )
+    .onClose( ( socket ) => println( "device closed" ) )
+    .onLine( ( line ) => handle( line ) )
+```
+
+Calling `readLine()`, `read()`, `receive()` or `accept()` on a socket that has handlers throws a `BoxSocketException`.
+
 ## Patterns
 
 ### Stop a server loop
