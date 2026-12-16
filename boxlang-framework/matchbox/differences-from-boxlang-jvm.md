@@ -29,8 +29,9 @@ The core language is fully compatible. These features behave identically in both
 * Interfaces (including default implementations)
 * `onMissingMethod` magic method
 * Exception handling (`try`, `catch`, `finally`, `throw`)
-* Async operations (`runAsync`, `sleep`, `Future.get()`)
+* Async operations (`asyncRun`, `sleep`, `Future.get()`)
 * Member method delegation to BIFs (e.g., `"hello".ucase()`)
+* Sockets: `socketNew()` for `tcp`, `udp` and `unix` (Linux and macOS), with TLS, see [Sockets](../sockets/README.md)
 
 ***
 
