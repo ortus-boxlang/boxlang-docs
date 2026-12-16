@@ -60,6 +60,20 @@ A line longer than 16 MB throws a `BoxSocketException`.
 | `address()` | struct | The local address: `{ host, port }`, or `{ path }` for `unix`. An empty struct when there is none yet. |
 | `remoteAddress()` | struct | The other end of a connection, in the same form. |
 
+## 🎛️ Handlers
+
+These take a function and return the socket, so calls chain. See [Handlers](README.md#handlers).
+
+| Method | The function is called with |
+| :--- | :--- |
+| `listen( fn )`, `onAccept( fn )` | The client socket, for each client. |
+| `onOpen( fn )` | The socket, once when the loop starts. |
+| `onLine( fn )` | The line and the socket, for each line. |
+| `onData( fn )` | The bytes and the socket, for each chunk. |
+| `onDatagram( fn )` | The datagram struct and the socket, for each datagram. |
+| `onError( fn )` | The error and the socket. |
+| `onClose( fn )` | The socket, once when it closes. |
+
 ## 🔚 Closing
 
 | Method | Purpose |

@@ -184,6 +184,42 @@ socket.write( "é" )
 socket.write( binaryDecode( "00ff7f80", "hex" ) )
 ```
 
+## 🎛️ Handlers
+
+A socket can call functions instead of making you wait. Handlers run on a thread of their own for each socket, one call at a time and in order, so a slow handler only slows its own socket.
+
+```js
+// a server: the function runs once for each client
+listener = socketNew( "tcp" ).bind( "127.0.0.1", 8080 ).listen( ( client ) => {
+    client.onLine( ( line, socket ) => socket.writeLine( "echo: " & line ) )
+} )
+
+// a device that sends lines on its own
+device = socketNew( "tcp" ).connect( "10.0.0.7", 9100 )
+device.onError( ( error, socket ) => println( error.message ) )
+    .onClose( ( socket ) => println( "device closed" ) )
+    .onLine( ( line, socket ) => handle( line ) )
+```
+
+| Method | Runs |
+| :--- | :--- |
+| `listen( fn )`, `onAccept( fn )` | For each client of a listening socket, with the client. |
+| `onOpen( fn )` | Once, when the loop starts, with the socket. |
+| `onLine( fn )`, `onData( fn )`, `onDatagram( fn )` | For each line (string), chunk (binary) or datagram (`{ data, address }`), with the socket as the second argument. |
+| `onError( fn )` | For an error in a handler or in the socket, with the error and the socket. |
+| `onClose( fn )` | Once, when the socket closes, however it ends. |
+
+- Attaching `onLine`, `onData` or `onDatagram` to a connected socket starts the loop, so attach `onOpen`, `onError` and `onClose` first.
+- A socket delivers lines, bytes or datagrams, not two of them.
+- A socket with handlers does not allow `readLine()`, `read()`, `receive()` or `accept()`, because the handlers read it. `write()` and `send()` still work, also from inside a handler.
+- A handler has no caller, so its return value is ignored. To answer, call `write()` or `send()`.
+- An error in a handler goes to `onError`, and reading goes on. Without `onError` the error is logged and the socket is closed. A failed read ends the loop.
+- Handlers of different sockets run at the same time. Lock shared variables with `bx:lock`.
+
+{% hint style="info" %}
+Everything the handlers do is written to the `socket` logger, `socket.log`, with the other runtime logs. Raise or lower its level in the `logging.loggers` section of `boxlang.json`.
+{% endhint %}
+
 ## 🔒 Closing
 
 - `close()` closes the socket and is safe to call twice.

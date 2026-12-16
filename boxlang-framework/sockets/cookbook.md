@@ -121,3 +121,48 @@ sleep( 100 )
 socket.close()
 println( reader.get( 2000 ) )
 ```
+
+## A lab analyzer with acknowledgements
+
+A line protocol where each record is answered with `ACK` or `NAK`, and the device reports on its own at the end:
+
+```js
+inbox = { lines: [] }
+alarm = futureNew()
+
+device = socketNew( "tcp" ).connect( "10.0.0.7", 9100 )
+device.onLine( ( line ) => {
+    inbox.lines.append( line )
+    if ( line.startsWith( "ALARM" ) ) {
+        alarm.complete( line )
+    }
+} )
+
+device.writeLine( "ENQ" )
+device.writeLine( "R|glucose|5.4|9" )
+device.writeLine( "L" )
+println( alarm.get( 10000 ) )
+```
+
+## A framed binary instrument
+
+Frames of STX, length, payload, ETX and a checksum can arrive in pieces or several at once, so keep a buffer and take frames from it:
+
+```js
+instrument = socketNew( "tcp" ).bind( "0.0.0.0", 9200 ).listen( ( host ) => {
+    var buffer = { hex: "" }
+    host.onData( ( bytes, socket ) => {
+        buffer.hex &= binaryEncode( bytes, "hex" )
+        while ( len( buffer.hex ) >= 4 ) {
+            var size = inputBaseN( mid( buffer.hex, 3, 2 ), 16 )
+            var total = 8 + size * 2
+            if ( len( buffer.hex ) < total ) {
+                break
+            }
+            // check the frame here, then answer with ACK (06) or NAK (15)
+            socket.write( binaryDecode( "06", "hex" ) )
+            buffer.hex = mid( buffer.hex, total + 1, len( buffer.hex ) )
+        }
+    } )
+} )
+```
