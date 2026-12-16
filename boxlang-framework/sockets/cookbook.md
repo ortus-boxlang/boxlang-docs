@@ -112,7 +112,7 @@ socket.close()
 reader = asyncRun( () => {
     try {
         return socket.readLine( 0 )
-    } catch ( SocketException e ) {
+    } catch ( BoxSocketException e ) {
         return "closed"
     }
 } )

@@ -62,11 +62,11 @@ socketNew( { type: "tcp", tls: true, timeout: 5000 } )
 | `charset` | `UTF-8` | The charset of text reads and writes. |
 | `timeout` | `0` | The default wait of a blocking call in milliseconds. `0` waits for ever. |
 
-An unknown option, a struct together with an options argument, or a `tls` option on a `udp` or `unix` socket throws a `SocketException`.
+An unknown option, a struct together with an options argument, or a `tls` option on a `udp` or `unix` socket throws a `BoxSocketException`.
 
 ## 🔄 The Life of a Socket
 
-A socket moves through a few states, and a call in the wrong state throws a [`SocketException`](errors.md).
+A socket moves through a few states, and a call in the wrong state throws a [`BoxSocketException`](errors.md).
 
 | State | How you get there | What you can call |
 | :--- | :--- | :--- |
@@ -101,13 +101,13 @@ function serve( client ) {
 while ( server.isOpen() ) {
     try {
         serve( server.accept() )
-    } catch ( SocketException e ) {
+    } catch ( BoxSocketException e ) {
         break
     }
 }
 ```
 
-`readLine()` returns `null` at the end of the stream, which is how the loop learns the client hung up. Calling `server.close()` from another thread ends the blocked `accept()` with a `SocketException`.
+`readLine()` returns `null` at the end of the stream, which is how the loop learns the client hung up. Calling `server.close()` from another thread ends the blocked `accept()` with a `BoxSocketException`.
 
 ### Unix sockets
 
@@ -133,7 +133,7 @@ reply = socketNew( "unix" )
 - `address()` of a unix socket is `{ path }`.
 
 {% hint style="warning" %}
-`mode()` needs POSIX file permissions. On Windows it throws a `SocketException`.
+`mode()` needs POSIX file permissions. On Windows it throws a `BoxSocketException`.
 {% endhint %}
 
 ## 📨 UDP
@@ -158,7 +158,7 @@ Every call that waits takes an optional timeout in milliseconds as its last argu
 ```js
 try {
     line = client.readLine( 2000 )
-} catch ( SocketTimeoutException e ) {
+} catch ( BoxSocketTimeoutException e ) {
     println( "nothing arrived" )
 }
 ```
@@ -187,7 +187,7 @@ socket.write( binaryDecode( "00ff7f80", "hex" ) )
 ## 🔒 Closing
 
 - `close()` closes the socket and is safe to call twice.
-- `close()` from another thread ends a call that is waiting on the socket. That call throws a `SocketException`.
+- `close()` from another thread ends a call that is waiting on the socket. That call throws a `BoxSocketException`.
 - Closing a TLS socket sends the TLS close notice first.
 
 ## 🌐 MatchBox

@@ -39,7 +39,7 @@ These return the socket, so calls chain.
 | `writeLine( text )` | the socket | Sends `text` and a line feed. |
 | `flush()` | the socket | Checks the socket is connected. Writes go out at once. |
 
-A line longer than 16 MB throws a `SocketException`.
+A line longer than 16 MB throws a `BoxSocketException`.
 
 ## 📨 UDP
 
@@ -70,5 +70,5 @@ A line longer than 16 MB throws a `SocketException`.
 
 - A timeout argument beats the socket default.
 - `0` means no limit.
-- A negative timeout throws a `SocketException`.
-- A timeout throws a [`SocketTimeoutException`](errors.md) and leaves the socket usable.
+- A negative timeout throws a `BoxSocketException`.
+- A timeout throws a [`BoxSocketTimeoutException`](errors.md) and leaves the socket usable.

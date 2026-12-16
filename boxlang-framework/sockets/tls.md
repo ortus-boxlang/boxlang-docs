@@ -14,12 +14,12 @@ client.close()
 ```
 
 {% hint style="info" %}
-`tls` is for `tcp` sockets only. A `udp` or `unix` socket with `tls` throws a `SocketException`. TLS 1.2 and 1.3 are used.
+`tls` is for `tcp` sockets only. A `udp` or `unix` socket with `tls` throws a `BoxSocketException`. TLS 1.2 and 1.3 are used.
 {% endhint %}
 
 ## ⚙️ The `tls` Option
 
-`tls` is `true`, `false`, or a struct. An unknown key throws a `SocketException`, so a typo does not silently turn verification off.
+`tls` is `true`, `false`, or a struct. An unknown key throws a `BoxSocketException`, so a typo does not silently turn verification off.
 
 | Key | Default | Meaning |
 | :--- | :--- | :--- |
@@ -76,7 +76,7 @@ client.writeLine( "echo: " & client.readLine() )
 client.close()
 ```
 
-Without `clientCert`, `listen()` throws a `SocketException`. The handshake runs when the accepted socket first reads or writes. If it fails, that call throws, and the server keeps accepting.
+Without `clientCert`, `listen()` throws a `BoxSocketException`. The handshake runs when the accepted socket first reads or writes. If it fails, that call throws, and the server keeps accepting.
 
 ### Creating a test identity
 
@@ -109,7 +109,7 @@ client = socketNew( "tcp", { tls: {
 } } ).connect( "api.internal", 8443 )
 ```
 
-`clientAuth: "required"` without `trust` throws a `SocketException`. A client without a certificate fails. With TLS 1.3 the failure can show up on the first read instead of on `connect()`, so catch around the whole exchange.
+`clientAuth: "required"` without `trust` throws a `BoxSocketException`. A client without a certificate fails. With TLS 1.3 the failure can show up on the first read instead of on `connect()`, so catch around the whole exchange.
 
 ## ⬆️ STARTTLS
 
@@ -128,7 +128,7 @@ println( mail.isEncrypted() )
 
 - `startTls()` with no argument uses the socket's `tls` option, or `true`.
 - A socket you got from `accept()` upgrades as the **server**, so pass `clientCert`.
-- It throws a `SocketException` when received bytes are still unread, because they were not encrypted. Read everything the peer sent before the upgrade, then upgrade.
+- It throws a `BoxSocketException` when received bytes are still unread, because they were not encrypted. Read everything the peer sent before the upgrade, then upgrade.
 - If the handshake fails, the socket is closed.
 
 `isEncrypted()` tells you whether the connection uses TLS now.

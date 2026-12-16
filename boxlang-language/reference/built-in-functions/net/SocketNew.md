@@ -15,7 +15,7 @@ SocketNew( type=[any], options=[struct] )
 | `type` | `any` | `true` | `"unix"`, `"tcp"` or `"udp"`, or a struct that holds the `type` and the options together. | |
 | `options` | `struct` | `false` | `tls` (`tcp` only: `true` or a struct), `charset` (default `UTF-8`) and `timeout` (milliseconds, default `0` for no limit). Not allowed when the first argument is a struct. | |
 
-An unknown type or option throws a `SocketException`.
+An unknown type or option throws a `BoxSocketException`.
 
 ## Examples
 
