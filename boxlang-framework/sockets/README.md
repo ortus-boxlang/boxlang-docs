@@ -5,6 +5,10 @@ icon: plug
 
 # 🔌 Sockets
 
+{% hint style="info" %}
+Sockets were added in **BoxLang 1.21.0**. Earlier versions do not have `socketNew()`.
+{% endhint %}
+
 `socketNew()` creates a **fluent socket** for **Unix domain**, **TCP** and **UDP** communication, with **TLS** for TCP. A server or a client is one expression, a blocking call blocks only the thread that made it, and the same code runs on the BoxLang JVM and on [MatchBox](../matchbox/README.md).
 
 {% hint style="info" %}

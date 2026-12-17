@@ -2,6 +2,8 @@
 
 Creates a fluent socket: `unix`, `tcp` or `udp`, with optional TLS for `tcp`.
 
+Added in BoxLang 1.21.0.
+
 ## Method Signature
 
 ```

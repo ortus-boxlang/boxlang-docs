@@ -5,6 +5,10 @@ icon: list
 
 # 📖 Socket Object Reference
 
+{% hint style="info" %}
+Sockets were added in **BoxLang 1.21.0**. Earlier versions do not have `socketNew()`.
+{% endhint %}
+
 `socketNew()` returns a socket object. Method names are not case sensitive. See [Sockets](README.md) for how they fit together.
 
 ## 🛠️ Setup

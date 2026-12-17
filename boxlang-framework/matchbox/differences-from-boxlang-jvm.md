@@ -31,7 +31,7 @@ The core language is fully compatible. These features behave identically in both
 * Exception handling (`try`, `catch`, `finally`, `throw`)
 * Async operations (`asyncRun`, `sleep`, `Future.get()`)
 * Member method delegation to BIFs (e.g., `"hello".ucase()`)
-* Sockets: `socketNew()` for `tcp`, `udp` and `unix` (Linux and macOS), with TLS, see [Sockets](../sockets/README.md)
+* Sockets: `socketNew()` for `tcp`, `udp` and `unix` (Linux and macOS), with TLS (BoxLang 1.21+ on the JVM), see [Sockets](../sockets/README.md)
 
 ***
 

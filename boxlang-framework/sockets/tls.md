@@ -5,6 +5,10 @@ icon: lock
 
 # 🔒 TLS
 
+{% hint style="info" %}
+Sockets were added in **BoxLang 1.21.0**. Earlier versions do not have `socketNew()`.
+{% endhint %}
+
 A `tcp` socket speaks TLS when you give it the `tls` option. A TLS client **verifies the certificate chain and the host name** by default, so a connection to the wrong server fails instead of leaking data.
 
 ```js

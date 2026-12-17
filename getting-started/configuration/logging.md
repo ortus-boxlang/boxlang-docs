@@ -211,7 +211,7 @@ However, you can also retrieve named loggers via the `LoggingService.` By defaul
 * `modules` - For all modular information, activation, etc
 * `application` - Application-specific logs
 * `scheduler` - All tasks and schedulers can log here
-* `socket` - Sockets created by `socketNew()`: opened, accepted and closed sockets, and the errors of their handlers
+* `socket` - Sockets created by `socketNew()`: opened, accepted and closed sockets, and the errors of their handlers (1.21+)
 * `http` - `bx:http` request lifecycle; raise to `DEBUG` to log every request's start/completion, status code, and elapsed time
 
 ### Logger Properties

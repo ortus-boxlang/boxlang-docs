@@ -5,6 +5,10 @@ icon: book-open
 
 # 🍳 Socket Cookbook
 
+{% hint style="info" %}
+Sockets were added in **BoxLang 1.21.0**. Earlier versions do not have `socketNew()`.
+{% endhint %}
+
 ## A line protocol server with a future per client
 
 ```js
