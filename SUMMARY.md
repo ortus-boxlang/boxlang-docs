@@ -1173,6 +1173,7 @@
   * [Compression and Archives](boxlang-framework/file-handling/compression.md)
   * [Property Files](boxlang-framework/file-handling/property-files.md)
 * [HTTP/S Calls](boxlang-framework/http-calls.md)
+  * [Trust Store Management](boxlang-framework/http-calls/trust-store-management.md)
 * [Sockets](boxlang-framework/sockets/README.md)
   * [TLS](boxlang-framework/sockets/tls.md)
   * [Socket Object Reference](boxlang-framework/sockets/socket-object.md)
