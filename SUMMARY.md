@@ -1214,6 +1214,8 @@
 * [Java Interop](boxlang-framework/java-integration.md)
 * [Logging](boxlang-framework/logging.md)
 * [Observability](boxlang-framework/observability/README.md)
+  * [Code Profiling](boxlang-framework/observability/code-profiling/README.md)
+    * [TestBox Code Coverage](boxlang-framework/observability/code-profiling/testbox-code-coverage.md)
   * [BxLens](boxlang-framework/observability/bxlens.md)
   * [AI and MCP Observability](boxlang-framework/observability/ai-and-mcp.md)
   * [Gallery and Videos](boxlang-framework/observability/gallery.md)
