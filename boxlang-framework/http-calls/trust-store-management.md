@@ -157,7 +157,7 @@ Installing into or removing from the managed store takes effect immediately, wit
 * Trust is granted to the certificate, not the host or port. Once imported, that certificate is trusted for every host and port that presents it. Remove it to revoke trust.
 
 {% hint style="warning" %}
-**Trust on first use:** an import trusts whatever the host presents at that moment. If something is intercepting the connection during the first import, its certificate becomes trusted and stays trusted. Import from a network you trust, or compare the SHA-256 fingerprint `sslCertificateList` returns with the value your CA publishes.
+**Trust on first use:** an import trusts whatever certificate the host presents at that moment. On an untrusted network, a man-in-the-middle attack can substitute a different certificate, which then stays trusted. Make sure you are on a network you trust when importing certificates from a host. The safest method is to obtain the certificates directly and provide them explicitly in an `externalStore` instead. You can also compare the SHA-256 fingerprint `sslCertificateList` returns with the value your CA publishes.
 {% endhint %}
 
 ### JVM-Wide Default SSL Context
