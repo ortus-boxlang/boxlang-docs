@@ -27,6 +27,8 @@ Observability answers one question: **what is my application doing right now, an
 | Write application and runtime logs | [Logging](../logging.md) | Core |
 | Step through code | [BoxLang Debugger](../../getting-started/ide-tooling/boxlang-debugger/README.md) | Core |
 | Time a block of code | [Timer component](../../boxlang-language/reference/components/debug/Timer.md) | Core |
+| Measure which code ran and how long it took | [Code Profiling](code-profiling/README.md) | Core |
+| Get code coverage from your TestBox suite | [TestBox Code Coverage](code-profiling/testbox-code-coverage.md) | Core + TestBox |
 
 ## 🔭 What you can observe
 
@@ -111,6 +113,14 @@ If you build with BoxLang AI, turn on the AI page of the console. If you want an
 
 {% content-ref url="gallery.md" %}
 [gallery.md](gallery.md)
+{% endcontent-ref %}
+
+{% content-ref url="code-profiling/README.md" %}
+[code-profiling/README.md](code-profiling/README.md)
+{% endcontent-ref %}
+
+{% content-ref url="code-profiling/testbox-code-coverage.md" %}
+[code-profiling/testbox-code-coverage.md](code-profiling/testbox-code-coverage.md)
 {% endcontent-ref %}
 
 ## 🔗 Related
