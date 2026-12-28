@@ -25,7 +25,7 @@ Data Navigators solve common problems when working with complex data:
 
 ✅ **Conditional Processing** - Execute code only when values are present
 
-✅ **Scoped Navigation** - Point the navigator at a nested section with `from()` and read keys relative to it
+✅ **Scoped Navigation** - Get a navigator for a nested section with `from()` and read keys relative to it
 
 ### Traditional vs Navigator Approach
 
@@ -98,7 +98,7 @@ nav = dataNavigate( javaMap );
 ```
 
 {% hint style="info" %}
-**Auto-Detection**: The `dataNavigate()` BIF automatically detects the data source type. If a string is a valid file path, it loads the JSON file; any other string is parsed as JSON; a struct or Java `Map` is used as is. JSON input (string or file) must be a JSON object: a top-level JSON array throws `The JSON data must be a Map...`, and invalid JSON throws a parse error. Any other type (a number, a query, etc.) throws a `BoxRuntimeException`.
+**Auto-Detection**: The `dataNavigate()` BIF automatically detects the data source type. If a string is a valid file path, it loads the JSON file; any other string is parsed as JSON; a struct or Java `Map` is used as is. JSON input (string or file) must be a JSON object: a top-level JSON array in a string throws `The JSON data must be a Map...`, a JSON file whose top level is not an object throws `The JSON data in [path] must be a Map...`, and invalid JSON throws a parse error. Any other type (a number, a query, etc.) throws a `BoxRuntimeException`.
 {% endhint %}
 
 ### Basic Navigation
@@ -156,16 +156,16 @@ if ( loggingNav.has( "appenders" ) ) {
 ```
 
 {% hint style="success" %}
-**Chaining**: `from()`, `ifPresent()` and `ifPresentOrElse()` return the navigator, so you can chain calls: `dataNavigate( data ).from( "a", "b" ).getOrDefault( "c", default )`. Note that `from()` always starts at the root of the data, so pass the full path in one call instead of chaining `from( "a" ).from( "b" )`.
+**Chaining**: `from()` returns a new navigator scoped to the segment, and `ifPresent()` and `ifPresentOrElse()` return the navigator, so you can chain calls: `dataNavigate( data ).from( "a.b" ).getOrDefault( "c", default )`. Each `from()` starts at the current segment, so `from( "a" ).from( "b" )` reaches the same segment as `from( "a.b" )`.
 {% endhint %}
 
 ## JSONPath-Style Path Expressions
 
 {% hint style="info" %}
-**Since BoxLang 1.14.0**. JSONPath-style expression support is available in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, and `query()`. `from()` does not parse path expressions.
+**Since BoxLang 1.14.0**. JSONPath-style expression support is available in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, `query()` and `from()`.
 {% endhint %}
 
-In addition to variadic-key navigation, DataNavigator supports JSONPath-style expressions in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, and `query()`. These expressions let you navigate nested data using a compact string syntax with dot notation, array indexing, recursive descent, wildcards, slices, and filters.
+In addition to variadic-key navigation, DataNavigator supports JSONPath-style expressions in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, `query()` and `from()`. These expressions let you navigate nested data using a compact string syntax with dot notation, array indexing, recursive descent, wildcards, slices, and filters.
 
 When a single string argument contains `.` or `[`, it is treated as a path expression. Plain keys without these characters and multi-argument calls use the original variadic-key behavior unchanged.
 
@@ -183,6 +183,8 @@ When a single string argument contains `.` or `[`, it is treated as a path expre
 | | Open-ended slice | `keywords[2:]` | From index 2 to end |
 | **Filter `[?()]`** | Match array elements by condition | `items[?(@.active == true)]` | All items where `active` is `true` |
 | | Filter with existence check | `items[?(@.email)]` | Items that have an `email` key (any value) |
+| | Filter with missing-key check | `items[?(!@.email)]` | Items that have no `email` key |
+| | Combined conditions | `items[?(@.active == true && @.priority > 2)]` | Items matching both conditions (`&&`), or either one (`\|\|`) |
 | | Combined filter + key | `items[?(@.active == true)].name` | Names of active items |
 | **Whitespace tolerance** | Leading/trailing/separator-adjacent whitespace ignored | `..hello`, `keywords [ * ]` | Same as `..hello`, `keywords[*]` |
 
@@ -256,7 +258,7 @@ nav.query( "orders[*].items[1:2]" ); // first 2 items from every order
 ### Filter Expressions
 
 {% hint style="success" %}
-Filters use `@` to reference the current array element. A filter holds **one** condition: either `@.key op value` with the operators `==`, `!=`, `>`, `<`, `>=`, `<=`, or a bare `@.key` existence check. `@.key` is a single key of the element (no nested paths). Combining conditions with `&&` or `||`, and negating with `!`, are not supported and match nothing. Filters only apply to arrays of structs.
+Filters use `@` to reference the current array element. A condition is `@.key op value` with the operators `==`, `!=`, `>`, `<`, `>=`, `<=`, a bare `@.key` (the key exists, whatever its value) or `!@.key` (the key does not exist). `@.key` is a single key of the element (no nested paths). Join conditions with `&&` and `||`: `&&` binds tighter than `||`, and parentheses are not supported. Operators and `&&` / `||` inside a quoted value are plain text. An element that lacks the key never passes a comparison, including `!=`. Filters only apply to arrays of structs.
 {% endhint %}
 
 ```js
@@ -277,13 +279,29 @@ nav.query( "items[?(@.active == true)]" );
 nav.query( "items[?(@.priority > 2)]" );
 // [ { name: "beta", ... }, { name: "gamma", ... } ]
 
-// String comparison (quote string values)
+// Not equal: the opposite of == (numbers and strings)
+nav.query( "items[?(@.priority != 3)].name" );
+// [ "alpha", "gamma", "delta" ]
 nav.query( "items[?(@.name != 'beta')].name" );
 // [ "alpha", "gamma", "delta" ]
+
+// Combine conditions: && binds tighter than ||
+nav.query( "items[?(@.active == true && @.priority > 2)].name" );
+// [ "gamma" ]
+nav.query( "items[?(@.priority == 1 || @.priority == 2)].name" );
+// [ "alpha", "delta" ]
+nav.query( "items[?(@.active == false || @.priority > 4 && @.tags)].name" );
+// [ "beta", "gamma", "delta" ]
 
 // Existence check: matches if the key exists, whatever its value
 nav.query( "items[?(@.tags)].name" );
 // [ "alpha", "beta", "gamma", "delta" ] (delta's empty tags array still counts)
+
+// Missing-key check, and a missing key never passes a comparison
+nav.query( "items[?(!@.owner)].name" );
+// [ "alpha", "beta", "gamma", "delta" ]
+nav.query( "items[?(@.owner != 'luis')].name" );
+// []
 
 // Filter + key extraction
 nav.query( "items[?(@.active == true)].name" );
@@ -335,11 +353,9 @@ nav.has( "..products" );    // true
 nav.get( "..products" );    // { id: "products-v2", active: true }
 ```
 
-### `from()` Takes Plain Keys
+### Path Expressions in `from()`
 
-{% hint style="warning" %}
-`from()` does **not** parse path expressions. `from( "app.modules.auth" )` looks for a single key literally named `app.modules.auth`. Pass each key as its own argument (or an array of keys) instead.
-{% endhint %}
+`from()` accepts a single path expression as well as plain keys. A path that reaches a missing or `null` value gives an empty navigator; a path that reaches a value that is not a struct throws `The requested segment is not a Struct, but a [...]`.
 
 ```js
 nav = dataNavigate( {
@@ -349,34 +365,44 @@ nav = dataNavigate( {
             cache: { enabled: false, version: "1.0" }
         }
     }
-} );
+} )
 
-// Navigate with one argument per key
-authNav = nav.from( "app", "modules", "auth" )
+// A dot path
+authNav = nav.from( "app.modules.auth" )
 authNav.get( "enabled" )   // true
 authNav.get( "version" )   // "2.1"
 
-// An array of keys works too
+// One argument per key, or an array of keys, works too
+authNav = nav.from( "app", "modules", "auth" )
 authNav = nav.from( ["app", "modules", "auth"] )
 
-// A dot path is treated as one literal key
-nav.from( "app.modules.auth" ).get( "enabled" )   // null
+// Recursive descent: the first "cache" key anywhere in the tree
+nav.from( "..cache" ).get( "version" )   // "1.0"
+
+// Missing paths give an empty navigator
+nav.from( "app.missing" ).isEmpty()      // true
 ```
 
 ## 🧭 Core Navigation Methods
 
 ### `from( key1, key2, ... ):Navigator` / `from( [key1, key2, ...] ):Navigator`
 
-Scope the navigator to a nested segment of the data. After the call, `get()`, `has()` and the other read methods resolve keys relative to that segment. Each argument is one plain key; path expressions are not parsed.
+Return a new navigator scoped to a nested segment of the data. The new navigator's `get()`, `has()` and other read methods resolve keys relative to that segment, and the navigator you called `from()` on is unchanged. The path starts at the current segment, so `from()` calls chain. Pass one argument per key, an array of keys, or a single path expression (a string that contains `.` or `[`).
 
 ```js
 // Single-level navigation
 userNav = dataNavigate( userData ).from( "profile" )
 dbNav = dataNavigate( config ).from( "database" )
 
-// Multi-level navigation (variadic keys or an array of keys)
+// Multi-level navigation (a path expression, variadic keys or an array of keys)
+loggingNav = dataNavigate( config ).from( "application.features.logging" )
 loggingNav = dataNavigate( config ).from( "application", "features", "logging" )
 loggingNav = dataNavigate( config ).from( ["application", "features", "logging"] )
+
+// Chained calls continue from the current segment
+appNav = dataNavigate( config ).from( "application" )
+loggingNav = appNav.from( "features" ).from( "logging" )
+appNav.get( "name" )                  // appNav still points at "application"
 
 // Safe navigation - the segment is empty if the path doesn't exist
 missingNav = dataNavigate( config ).from( ["nonexistent", "path"] )
@@ -384,11 +410,7 @@ println( missingNav.isEmpty() ) // true
 ```
 
 {% hint style="warning" %}
-**`from()` changes the navigator in place**: it returns the same navigator, not a copy, and it always starts from the root of the data. `nav.from( "api" ).from( "v1" )` looks for a top-level `v1` key, not `api.v1`; use `nav.from( "api", "v1" )`. Any variable that points at the navigator sees the new scope, so create a separate navigator with `dataNavigate()` when you need two scopes at the same time.
-{% endhint %}
-
-{% hint style="warning" %}
-**Type Safety**: The `from()` method requires the target to be a struct/map. If you navigate to a non-struct value (like a string or number), it throws a `BoxRuntimeException`.
+**Type Safety**: The `from()` method requires the target to be a struct/map. If you navigate to a non-struct value (like a string or number), it throws a `BoxRuntimeException`: `The requested segment is not a Struct, but a [String]`.
 {% endhint %}
 
 ### `has( key ):boolean` / `has( [key1, key2, ...] ):boolean`
@@ -412,6 +434,9 @@ nav.has( "keywords[1:2]" );                     // true - slice
 nav.has( "items[?(@.active == true)]" );        // true - filter
 nav.has( "items[?(@.active == true)].name" );   // true - filter + key
 nav.has( "settings.nullable" );                 // true, even when value is null
+
+// A key before the last one that is not a struct ends the path
+nav.has( "name", "first" );                     // false when name is a string
 
 // Use in conditionals
 if ( nav.has( ["features", "caching"] ) ) {
@@ -474,6 +499,7 @@ appName = nav.get( "name" )                    // Raw value or null
 dbHost = nav.get( "database", "host" )           // Traverse nested structure
 dbHost = nav.get( ["database", "host"] )         // Same, with an array of keys
 sslEnabled = nav.get( ["database", "ssl", "enabled"] )
+nav.get( "name", "first" )                       // null when name is a string, not a struct
 
 // JSONPath-style path expressions (single string with dots/brackets)
 dotPath = nav.get( "boxlang.settings.hello" )  // "luis"
@@ -539,7 +565,7 @@ port = nav.getOrThrow( "port" )
 
 ### `getOrThrow( key1, key2, ... ):Object` / `getOrThrow( [key1, key2, ...] ):Object`
 
-Get a value or throw a `BoxRuntimeException` if the key doesn't exist. Use for required configuration.
+Get a value or throw a `BoxRuntimeException` if the key doesn't exist. The message shows the keys joined with dots, for example `The key [api.key] does not exist in the json contents. Top level keys are: [...]`. Use for required configuration.
 
 ```js
 nav = dataNavigate( config );
@@ -684,7 +710,7 @@ nav.hasByKey( "settings.value.sep" );           // false (exact key doesn't exis
 
 ### `ifPresent( key, consumer ):Navigator`
 
-Execute a function if a key exists in the current segment. Returns the navigator for chaining. The examples use closures (`=>`) because they call functions defined outside the callback.
+Execute a function if a key exists in the current segment, passing it that key's value. The key is an exact key, like `hasByKey()`: dots and brackets are literal characters, not a path expression. Returns the navigator for chaining. The examples use closures (`=>`) because they call functions defined outside the callback.
 
 ```js
 nav = dataNavigate( userProfile );
@@ -710,7 +736,7 @@ nav
 
 ### `ifPresentOrElse( key, consumer, orElseAction ):Navigator`
 
-Execute a function if key exists, otherwise execute an alternative action.
+Execute a function if an exact key exists (passing it that key's value), otherwise execute an alternative action. As with `ifPresent()`, the key is not parsed as a path expression.
 
 ```js
 nav = dataNavigate( userProfile );
@@ -850,8 +876,7 @@ function createFeatureManager( configData ) {
         },
 
         "getConfig": ( feature ) => {
-            // from() re-scopes a navigator in place, so use a separate one
-            var featureNav = dataNavigate( configData ).from( "features", feature )
+            var featureNav = nav.from( "features", feature )
             if ( featureNav.isEmpty() ) {
                 return { }
             }
@@ -926,7 +951,7 @@ function getDatabaseConfig( environment = "development" ) {
         }
     }
 
-    // Apply global settings (this re-scopes nav, and envNav with it, to "global")
+    // Apply global settings (from() returns a new navigator, so envNav is unchanged)
     var globalNav = nav.from( "global" )
     if ( globalNav.isPresent() ) {
         config.charset = globalNav.getOrDefault( "charset", "utf8" )
@@ -1325,19 +1350,18 @@ function loadValidatedConfig( configPath ) {
 
 ### 10. Keep Navigation Chains Readable
 
-Pass the whole path to one `from()` call, or use a path expression, instead of chaining `from()` calls.
+Reach a section with one path, then read keys relative to it.
 
 ```js
-// ✅ Good: One from() call with the full path, then read relative keys
-featuresNav = nav.from( "application", "features" )
+// ✅ Good: one from() call with a path, then read relative keys
+featuresNav = nav.from( "application.features" )
 cacheConfig = featuresNav.get( "caching" )
+
+// ✅ Also good: chained from() calls continue from the current segment
+cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" )
 
 // ✅ Also good: a single path expression
 cacheConfig = nav.get( "application.features.caching" )
-
-// ❌ Wrong: from() always starts at the root, so the second call
-// looks for a top-level "features" key and finds nothing
-cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" )
 ```
 
 </details>
@@ -1348,8 +1372,8 @@ cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" )
 
 | Category | Method | Returns | Description |
 |----------|--------|---------|-------------|
-| **Navigation** | `from( key1, key2, ... )` | Navigator | Scope the navigator to a nested segment, starting from the root (plain keys only) |
-| | `from( [key1, key2, ...] )` | Navigator | Scope the navigator to a nested segment using an array of keys |
+| **Navigation** | `from( key1, key2, ... )` / `from( path )` | Navigator | New navigator scoped to a nested segment, relative to the current segment (keys or one path expression) |
+| | `from( [key1, key2, ...] )` | Navigator | New navigator scoped to a nested segment using an array of keys |
 | | `has( key )` | boolean | Check if a key or path expression matches (supports JSONPath expressions since 1.14.0) |
 | | `has( key1, key2, ... )` / `has( [key1, key2, ...] )` | boolean | Check if a nested path exists |
 | | `hasByKey( key )` | boolean | Check if exact key exists, no path parsing (since 1.14.0) |
@@ -1371,8 +1395,8 @@ cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" )
 | | `getAsStruct( key1, key2, ... )` | IStruct | Get value as struct (throws if missing) |
 | | `getAsArray( key1, key2, ... )` | Array | Get value as array (throws if missing) |
 | | `getAsKey( key1, key2, ... )` | Key | Get value as Key object (throws if missing) |
-| **Conditional** | `ifPresent( key, consumer )` | Navigator | Execute if key exists |
-| | `ifPresentOrElse( key, consumer, orElse )` | Navigator | Execute with fallback |
+| **Conditional** | `ifPresent( key, consumer )` | Navigator | Execute with the value if the exact key exists |
+| | `ifPresentOrElse( key, consumer, orElse )` | Navigator | Execute with the value if the exact key exists, otherwise run the fallback |
 
 ---
 
