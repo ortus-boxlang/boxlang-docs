@@ -1403,8 +1403,8 @@ Whether you're processing API responses, managing application configuration, or 
 
 ## 🔗 Related Documentation
 
-- [Structures](../../structures.md) - Working with BoxLang structs
-- [JSON](../../json.md) - JSON parsing and serialization
-- [Null and Nothingness](../../null-and-nothingness.md) - Understanding null values
+- [Structures](../structures.md) - Working with BoxLang structs
+- [JSON](../json.md) - JSON parsing and serialization
+- [Null and Nothingness](../null-and-nothingness.md) - Understanding null values
 - [Attempts](./attempts.md) - Another pattern for safe value handling
-- [Operators](../../operators.md) - Elvis operator and safe navigation
+- [Operators](../operators.md) - Elvis operator and safe navigation
