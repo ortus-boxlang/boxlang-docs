@@ -25,7 +25,7 @@ Data Navigators solve common problems when working with complex data:
 
 ✅ **Conditional Processing** - Execute code only when values are present
 
-✅ **Immutable Navigation** - Each navigation returns a new navigator, safe for concurrent use
+✅ **Scoped Navigation** - Point the navigator at a nested section with `from()` and read keys relative to it
 
 ### Traditional vs Navigator Approach
 
@@ -46,7 +46,7 @@ if ( structKeyExists( config, "database" ) ) {
 }
 
 // ✅ With Navigator: Clean and safe
-maxSize = dataNavigate( config ).get( ["database", "connection", "pool", "maxSize"], 10 );
+maxSize = dataNavigate( config ).getOrDefault( "database.connection.pool.maxSize", 10 )
 ```
 
 ## 🚀 Getting Started
@@ -98,7 +98,7 @@ nav = dataNavigate( javaMap );
 ```
 
 {% hint style="info" %}
-**Auto-Detection**: The `dataNavigate()` BIF automatically detects the data source type - if it's a valid file path, it loads the JSON file; if it's a string with JSON syntax, it parses it; otherwise, it treats it as a structure.
+**Auto-Detection**: The `dataNavigate()` BIF automatically detects the data source type. If a string is a valid file path, it loads the JSON file; any other string is parsed as JSON; a struct or Java `Map` is used as is. JSON input (string or file) must be a JSON object: a top-level JSON array throws `The JSON data must be a Map...`, and invalid JSON throws a parse error. Any other type (a number, a query, etc.) throws a `BoxRuntimeException`.
 {% endhint %}
 
 ### Basic Navigation
@@ -112,7 +112,7 @@ graph TD
     C -->|Yes| D[Get Values]
     C -->|No| E[Empty Navigator]
     D --> F[has: Check Keys]
-    D --> G[get: Retrieve with Default]
+    D --> G[getOrDefault: Retrieve with Default]
     E --> G
     G --> H[Continue Chain]
 
@@ -145,7 +145,7 @@ nav = dataNavigate( appConfig );
 loggingNav = nav.from( ["application", "features", "logging"] );
 
 // Get values with defaults
-logLevel = loggingNav.get( "level", "DEBUG" );
+logLevel = loggingNav.getOrDefault( "level", "DEBUG" );
 println( "Log Level: #logLevel#" ); // "INFO"
 
 // Check if values exist
@@ -156,16 +156,16 @@ if ( loggingNav.has( "appenders" ) ) {
 ```
 
 {% hint style="success" %}
-**Chaining**: Every navigation method returns a navigator, so you can chain operations fluently: `dataNavigate(data).from("a").from("b").get("c", default)`
+**Chaining**: `from()`, `ifPresent()` and `ifPresentOrElse()` return the navigator, so you can chain calls: `dataNavigate( data ).from( "a", "b" ).getOrDefault( "c", default )`. Note that `from()` always starts at the root of the data, so pass the full path in one call instead of chaining `from( "a" ).from( "b" )`.
 {% endhint %}
 
 ## JSONPath-Style Path Expressions
 
 {% hint style="info" %}
-**Since BoxLang 1.14.0**. JSONPath-style expression support is available in `get()`, `getOrDefault()`, `has()`, `from()`, and `query()`.
+**Since BoxLang 1.14.0**. JSONPath-style expression support is available in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, and `query()`. `from()` does not parse path expressions.
 {% endhint %}
 
-In addition to variadic-key navigation, DataNavigator supports JSONPath-style expressions in `get()`, `getOrDefault()`, `has()`, `from()`, and `query()`. These expressions let you navigate nested data using a compact string syntax with dot notation, array indexing, recursive descent, wildcards, slices, and filters.
+In addition to variadic-key navigation, DataNavigator supports JSONPath-style expressions in `get()`, `getOrDefault()`, `getOrThrow()`, the typed getters, `has()`, and `query()`. These expressions let you navigate nested data using a compact string syntax with dot notation, array indexing, recursive descent, wildcards, slices, and filters.
 
 When a single string argument contains `.` or `[`, it is treated as a path expression. Plain keys without these characters and multi-argument calls use the original variadic-key behavior unchanged.
 
@@ -176,16 +176,19 @@ When a single string argument contains `.` or `[`, it is treated as a path expre
 | **Dot notation** | Navigate nested object keys | `boxlang.settings.hello` | Value at `{ boxlang: { settings: { hello: ... } } }` |
 | **Array index** | Access a 1-based array element | `keywords[1]` | First element of `keywords` array |
 | **Recursive descent** | Find the first matching key anywhere in the tree | `..hello` | Any `hello` key at any nesting depth |
-| | Recursive descent with filtering | `..items[?(@.active)].name` | All `name` values inside active items |
+| | Recursive descent with filtering | `..items[?(@.active)].name` | All `name` values of items that have an `active` key |
 | **Wildcard `*`** | Match all struct values | `boxlang.settings.*` | All values in the `settings` struct |
 | | Match all array elements | `keywords[*]` | Every element in the `keywords` array |
 | **Slice `[n:m]`** | 1-based inclusive range of array elements | `keywords[1:2]` | First two elements |
 | | Open-ended slice | `keywords[2:]` | From index 2 to end |
 | **Filter `[?()]`** | Match array elements by condition | `items[?(@.active == true)]` | All items where `active` is `true` |
-| | Filter with nested path | `items[?(@.meta.priority > 5)]` | Items with priority > 5 |
-| | Filter with existence check | `items[?(@.email)]` | Items that have an `email` field |
+| | Filter with existence check | `items[?(@.email)]` | Items that have an `email` key (any value) |
 | | Combined filter + key | `items[?(@.active == true)].name` | Names of active items |
 | **Whitespace tolerance** | Leading/trailing/separator-adjacent whitespace ignored | `..hello`, `keywords [ * ]` | Same as `..hello`, `keywords[*]` |
+
+{% hint style="warning" %}
+**Single vs. multiple results**: `get()`, `getOrDefault()`, `getOrThrow()` and the typed getters return one value, so they only support dot notation, array indexes and recursive descent (first match). A path that contains a wildcard, slice, or filter returns `null` from `get()`. Use `query()` to collect those results, or `has()` to check whether anything matches.
+{% endhint %}
 
 ### Basic Path Expressions
 
@@ -215,9 +218,9 @@ nav.get( "boxlang . settings . hello" ); // "luis"
 ```js
 nav = dataNavigate( config );
 
-// Wildcard on struct values — returns all values in the struct
-nav.get( "boxlang.settings.*" );       // [ "luis" ] — single match, still an array
+// Wildcard on struct values: returns all values in the struct
 nav.query( "boxlang.settings.*" );     // [ "luis" ]
+nav.get( "boxlang.settings.*" );       // null: get() does not expand wildcards
 
 // Wildcard on array — returns every element
 nav.query( "keywords[*]" );            // [ "test", "example" ]
@@ -234,14 +237,17 @@ nav = dataNavigate( {
 } );
 
 // 1-based inclusive slice
-nav.get( "primes[1:3]" );            // [ 2, 3, 5 ]
 nav.query( "primes[1:3]" );          // [ 2, 3, 5 ]
 
 // Single-element slice
-nav.get( "primes[2:2]" );            // [ 3 ]
+nav.query( "primes[2:2]" );          // [ 3 ]
 
-// Open-ended slice (from index to end)
-nav.get( "primes[5:]" );             // [ 11, 13, 17, 19 ]
+// Open-ended slices
+nav.query( "primes[5:]" );           // [ 11, 13, 17, 19 ]
+nav.query( "primes[:3]" );           // [ 2, 3, 5 ]
+
+// get() does not expand slices
+nav.get( "primes[1:3]" );            // null
 
 // Slice with JSONPath wildcard after
 nav.query( "orders[*].items[1:2]" ); // first 2 items from every order
@@ -250,7 +256,7 @@ nav.query( "orders[*].items[1:2]" ); // first 2 items from every order
 ### Filter Expressions
 
 {% hint style="success" %}
-Filters use `@` to reference the current element. Supported operators: `==`, `!=`, `>`, `<`, `>=`, `<=`.
+Filters use `@` to reference the current array element. A filter holds **one** condition: either `@.key op value` with the operators `==`, `!=`, `>`, `<`, `>=`, `<=`, or a bare `@.key` existence check. `@.key` is a single key of the element (no nested paths). Combining conditions with `&&` or `||`, and negating with `!`, are not supported and match nothing. Filters only apply to arrays of structs.
 {% endhint %}
 
 ```js
@@ -271,32 +277,25 @@ nav.query( "items[?(@.active == true)]" );
 nav.query( "items[?(@.priority > 2)]" );
 // [ { name: "beta", ... }, { name: "gamma", ... } ]
 
-// Combined conditions with AND
-nav.query( "items[?(@.active == true && @.priority > 2)]" );
-// [ { name: "gamma", ... } ]
+// String comparison (quote string values)
+nav.query( "items[?(@.name != 'beta')].name" );
+// [ "alpha", "gamma", "delta" ]
 
-// Combined conditions with OR
-nav.query( "items[?(@.priority == 1 || @.priority == 5)]" );
-// [ { name: "alpha", ... }, { name: "gamma", ... } ]
-
-// Negation
-nav.query( "items[?(!@.active)]" );
-// [ { name: "beta", ... }, { name: "delta", ... } ]
-
-// Existence check — matches if field exists and is truthy
-nav.query( "items[?(@.tags)]" );
-// items with non-empty tags array
+// Existence check: matches if the key exists, whatever its value
+nav.query( "items[?(@.tags)].name" );
+// [ "alpha", "beta", "gamma", "delta" ] (delta's empty tags array still counts)
 
 // Filter + key extraction
 nav.query( "items[?(@.active == true)].name" );
 // [ "alpha", "gamma" ]
 
-// Nested path in filter
-nav.query( "items[?(@.meta.priority >= 3)].name" );
+// No matches returns an empty array
+nav.query( "items[?(@.priority > 50)]" );
+// []
 
-// get() always returns the first match
-nav.get( "items[?(@.active == true)]" );
-// { name: "alpha", active: true, priority: 1, ... }
+// get() does not evaluate filters; take the first query() result instead
+nav.get( "items[?(@.active == true)]" );            // null
+nav.query( "items[?(@.active == true)]" )[ 1 ];     // { name: "alpha", ... }
 ```
 
 ### Recursive Descent Patterns
@@ -327,23 +326,19 @@ nav.get( "..users" );
 nav.query( "..users" );
 // [ { id: "users-v1", ... }, { id: "users-v2", ... } ]
 
-// Recursive descent with filter — find all active endpoints
+// Collect every value of a key anywhere in the tree
 nav.query( "..active" );
 // [ true, false, true, true ]
-
-// Find all endpoints that are active
-nav.query( "..endpoints[?(@.active == true)]" );
-// nested endpoint objects where active is true
 
 // Deep search for a specific key
 nav.has( "..products" );    // true
 nav.get( "..products" );    // { id: "products-v2", active: true }
 ```
 
-### `from()` with JSONPath
+### `from()` Takes Plain Keys
 
-{% hint style="info" %}
-**Since BoxLang 1.14.0**. The `from()` method also accepts JSONPath-style path expressions.
+{% hint style="warning" %}
+`from()` does **not** parse path expressions. `from( "app.modules.auth" )` looks for a single key literally named `app.modules.auth`. Pass each key as its own argument (or an array of keys) instead.
 {% endhint %}
 
 ```js
@@ -356,50 +351,41 @@ nav = dataNavigate( {
     }
 } );
 
-// Navigate with a dot-path expression
-authNav = nav.from( "app.modules.auth" );
-authNav.get( "enabled" );   // true
-authNav.get( "version" );   // "2.1"
+// Navigate with one argument per key
+authNav = nav.from( "app", "modules", "auth" )
+authNav.get( "enabled" )   // true
+authNav.get( "version" )   // "2.1"
 
-// Equivalent to variadic keys
-authNav = nav.from( ["app", "modules", "auth"] );
+// An array of keys works too
+authNav = nav.from( ["app", "modules", "auth"] )
 
-// JSONPath from() is scoped — further navigation is relative
-cacheNav = nav.from( "app.modules.cache" );
-cacheNav.get( "enabled" );  // false
+// A dot path is treated as one literal key
+nav.from( "app.modules.auth" ).get( "enabled" )   // null
 ```
 
 ## 🧭 Core Navigation Methods
 
-### `from( key ):Navigator` / `from( [key1, key2, ...] ):Navigator`
+### `from( key1, key2, ... ):Navigator` / `from( [key1, key2, ...] ):Navigator`
 
-Navigate to a specific segment in the data structure. Returns a new navigator scoped to that segment. Since BoxLang 1.14.0, `from()` also supports JSONPath-style path expressions.
+Scope the navigator to a nested segment of the data. After the call, `get()`, `has()` and the other read methods resolve keys relative to that segment. Each argument is one plain key; path expressions are not parsed.
 
 ```js
 // Single-level navigation
-userNav = dataNavigate( userData ).from( "profile" );
-dbNav = dataNavigate( config ).from( "database" );
+userNav = dataNavigate( userData ).from( "profile" )
+dbNav = dataNavigate( config ).from( "database" )
 
-// Multi-level navigation (variadic keys)
-loggingNav = dataNavigate( config ).from( ["application", "features", "logging"] );
+// Multi-level navigation (variadic keys or an array of keys)
+loggingNav = dataNavigate( config ).from( "application", "features", "logging" )
+loggingNav = dataNavigate( config ).from( ["application", "features", "logging"] )
 
-// JSONPath-style dot-path navigation (since 1.14.0)
-loggingNav = dataNavigate( config ).from( "application.features.logging" );
-
-// Both styles are equivalent and can be mixed
-nav.from( "api.v1" ).from( ["endpoints", "users"] );
-
-// Chained navigation (multiple calls)
-deepNav = dataNavigate( complexData )
-    .from( "api" )
-    .from( "v1" )
-    .from( "endpoints" )
-    .from( "users" );
-
-// Safe navigation - returns empty navigator if path doesn't exist
-missingNav = dataNavigate( config ).from( ["nonexistent", "path"] );
-println( missingNav.isEmpty() ); // true
+// Safe navigation - the segment is empty if the path doesn't exist
+missingNav = dataNavigate( config ).from( ["nonexistent", "path"] )
+println( missingNav.isEmpty() ) // true
 ```
+
+{% hint style="warning" %}
+**`from()` changes the navigator in place**: it returns the same navigator, not a copy, and it always starts from the root of the data. `nav.from( "api" ).from( "v1" )` looks for a top-level `v1` key, not `api.v1`; use `nav.from( "api", "v1" )`. Any variable that points at the navigator sees the new scope, so create a separate navigator with `dataNavigate()` when you need two scopes at the same time.
+{% endhint %}
 
 {% hint style="warning" %}
 **Type Safety**: The `from()` method requires the target to be a struct/map. If you navigate to a non-struct value (like a string or number), it throws a `BoxRuntimeException`.
@@ -468,63 +454,66 @@ if ( cacheNav.isPresent() ) {
 
 ## 🎯 Data Extraction Methods
 
-### `get( key, [default] ):Object` / `get( [key1, key2, ...], [default] ):Object`
+### `get( key1, key2, ... ):Object` / `get( [key1, key2, ...] ):Object`
 
-Get a value from the data structure using nested keys. Returns the value or default if not found.
+Get a value from the data structure using nested keys. Returns the value, or `null` if it is not found. To fall back to a default value, use `getOrDefault()`.
 
-Since BoxLang 1.14.0, when called with a **single string containing `.` or `[`**, it is treated as a JSONPath-style path expression supporting dot notation, array indexing, recursive descent, wildcards, slices, and filters. Plain keys without these characters and multi-argument calls use the original variadic-key behavior unchanged.
+Since BoxLang 1.14.0, when called with a **single string containing `.` or `[`**, it is treated as a JSONPath-style path expression supporting dot notation, array indexing, and recursive descent (first match). Wildcards, slices, and filters return `null` from `get()`; use `query()` for those. Plain keys without these characters and multi-argument calls use the original variadic-key behavior unchanged.
+
+{% hint style="warning" %}
+**Defaults go through `getOrDefault()`**: from BoxLang code, a second argument to `get()` or a typed getter is treated as another nested key, not a default. `nav.get( "timeout", 30 )` looks up the path `timeout` then `30` and returns `null`, and `nav.get( ["a", "b"], 30 )` throws an error. Write `nav.getOrDefault( "timeout", 30 )` instead.
+{% endhint %}
 
 ```js
 nav = dataNavigate( appConfig );
 
 // Single key
-appName = nav.get( "name" );                    // Raw value or null
+appName = nav.get( "name" )                    // Raw value or null
 
 // Nested keys (variadic path navigation)
-dbHost = nav.get( ["database", "host"] );         // Traverse nested structure
-sslEnabled = nav.get( ["database", "ssl", "enabled"] );
+dbHost = nav.get( "database", "host" )           // Traverse nested structure
+dbHost = nav.get( ["database", "host"] )         // Same, with an array of keys
+sslEnabled = nav.get( ["database", "ssl", "enabled"] )
 
 // JSONPath-style path expressions (single string with dots/brackets)
-dotPath = nav.get( "boxlang.settings.hello" );  // "luis"
-arrayItem = nav.get( "keywords[1]" );           // 1-based index
-recursive = nav.get( "..hello" );               // Deep search, first match
+dotPath = nav.get( "boxlang.settings.hello" )  // "luis"
+arrayItem = nav.get( "keywords[1]" )           // 1-based index
+recursive = nav.get( "..hello" )               // Deep search, first match
 
-// With default value
-timeout = nav.get( ["application", "timeout"], 30 );
-retries = nav.get( ["application", "retries"], 3 );
-apiUrl = nav.get( ["api", "baseUrl"], "https://api.example.com" );
+// With a default value, use getOrDefault()
+timeout = nav.getOrDefault( "application.timeout", 30 )
+apiUrl = nav.getOrDefault( "api.baseUrl", "https://api.example.com" )
 
 // Complex types work too (automatic casting)
-dbConfig = nav.get( "database" );               // Returns struct
-serverList = nav.get( "servers" );              // Returns array
+dbConfig = nav.get( "database" )               // Returns struct
+serverList = nav.get( "servers" )              // Returns array
 ```
 
 {% hint style="success" %}
 **Dynamic Typing**: BoxLang's dynamic nature means `get()` automatically handles type conversions. Maps become Structs, Lists become Arrays. You usually don't need the typed getters unless you need explicit casting.
 {% endhint %}
 
-### `getOrDefault( key, defaultValue ):Object` / `getOrDefault( [key1, key2, ...], defaultValue ):Object`
+### `getOrDefault( key, defaultValue ):Object`
 
 {% hint style="info" %}
 **Since BoxLang 1.14.0**. Complements `getOrThrow()` for safe navigation with explicit fallbacks.
 {% endhint %}
 
-Get a value from the data structure or return the provided default if the key doesn't exist. Unlike `get()` which returns `null` when no default is supplied, `getOrDefault()` guarantees a non-null return value by requiring a default.
+Get a value from the data structure or return the provided default if the key doesn't exist or its value is `null`. Unlike `get()`, which returns `null`, `getOrDefault()` always falls back to the default you pass. The key is a single key or a path expression string; for nested keys, use a dot path such as `"database.host"` (an array of keys is not accepted).
 
 ```js
 nav = dataNavigate( appConfig );
 
 // Single key with default
-timeout = nav.getOrDefault( "timeout", 30 );                          // 30 if missing
-retries = nav.getOrDefault( "retries", 3 );                           // 3 if missing
+timeout = nav.getOrDefault( "timeout", 30 )                          // 30 if missing
+retries = nav.getOrDefault( "retries", 3 )                           // 3 if missing
 
-// Nested paths with default (variadic keys)
-dbHost = nav.getOrDefault( ["database", "host"], "localhost" );       // "localhost" if missing
-maxPool = nav.getOrDefault( ["database", "pool", "max"], 10 );        // 10 if missing
+// Nested paths with default (dot paths)
+dbHost = nav.getOrDefault( "database.host", "localhost" )            // "localhost" if missing
+maxPool = nav.getOrDefault( "database.pool.max", 10 )                // 10 if missing
 
-// JSONPath-style path expressions also work
-sslEnabled = nav.getOrDefault( "database.ssl.enabled", true );        // true if missing
-firstUser  = nav.getOrDefault( "users[1].name", "Unknown" );          // "Unknown" if missing
+// Other path expressions also work
+firstUser = nav.getOrDefault( "users[1].name", "Unknown" )           // "Unknown" if missing
 ```
 
 {% hint style="success" %}
@@ -535,18 +524,20 @@ firstUser  = nav.getOrDefault( "users[1].name", "Unknown" );          // "Unknow
 // Comparison of retrieval styles
 nav = dataNavigate( config );
 
-// get() — returns null, you handle the check
-port = nav.get( "port" );
-if ( port == null ) { port = 8080; }
+// get() returns null, you handle the check
+port = nav.get( "port" )
+if ( isNull( port ) ) {
+    port = 8080
+}
 
-// getOrDefault() — one-liner, guaranteed non-null
-port = nav.getOrDefault( "port", 8080 );
+// getOrDefault() is a one-liner with a fallback
+port = nav.getOrDefault( "port", 8080 )
 
-// getOrThrow() — fail fast for required config
-port = nav.getOrThrow( "port" );
+// getOrThrow() fails fast for required config
+port = nav.getOrThrow( "port" )
 ```
 
-### `getOrThrow( key ):Object` / `getOrThrow( [key1, key2, ...] ):Object`
+### `getOrThrow( key1, key2, ... ):Object` / `getOrThrow( [key1, key2, ...] ):Object`
 
 Get a value or throw a `BoxRuntimeException` if the key doesn't exist. Use for required configuration.
 
@@ -577,47 +568,44 @@ function initializeApp( configPath ) {
 
 ### Typed Getter Methods
 
-For explicit type conversion, use typed getters. Each method casts the value to the specified type.
+For explicit type conversion, use typed getters. Each method casts the value to the specified type. They accept the same keys as `get()`: a single key or path expression, several nested keys, or an array of keys. If the value is missing, the cast fails and the method throws (for example, `Can't cast null to a string.`). A value that cannot be converted also throws, for example `getAsBoolean()` on the string `"x"`.
 
 | Method | Return Type | Purpose |
 |--------|-------------|---------|
-| `getAsString( key, [default] )` | String | Cast to string |
-| `getAsString( [key1, key2, ...], [default] )` | String | Cast to string (nested path) |
-| `getAsBoolean( key, [default] )` | Boolean | Cast to boolean |
-| `getAsBoolean( [key1, key2, ...], [default] )` | Boolean | Cast to boolean (nested path) |
-| `getAsInteger( key, [default] )` | Integer | Cast to integer (32-bit) |
-| `getAsInteger( [key1, key2, ...], [default] )` | Integer | Cast to integer (nested path) |
-| `getAsLong( key, [default] )` | Long | Cast to long (64-bit) |
-| `getAsLong( [key1, key2, ...], [default] )` | Long | Cast to long (nested path) |
-| `getAsDouble( key, [default] )` | Double | Cast to double/decimal |
-| `getAsDouble( [key1, key2, ...], [default] )` | Double | Cast to double/decimal (nested path) |
-| `getAsDate( key, [default] )` | DateTime | Cast to DateTime object |
-| `getAsDate( [key1, key2, ...], [default] )` | DateTime | Cast to DateTime (nested path) |
-| `getAsStruct( key, [default] )` | IStruct | Cast to struct/map |
-| `getAsStruct( [key1, key2, ...], [default] )` | IStruct | Cast to struct/map (nested path) |
-| `getAsArray( key, [default] )` | Array | Cast to array |
-| `getAsArray( [key1, key2, ...], [default] )` | Array | Cast to array (nested path) |
-| `getAsKey( key, [default] )` | Key | Cast to Key object |
-| `getAsKey( [key1, key2, ...], [default] )` | Key | Cast to Key object (nested path) |
+| `getAsString( key1, key2, ... )` | String | Cast to string |
+| `getAsBoolean( key1, key2, ... )` | Boolean | Cast to boolean |
+| `getAsInteger( key1, key2, ... )` | Integer | Cast to integer (32-bit) |
+| `getAsLong( key1, key2, ... )` | Long | Cast to long (64-bit) |
+| `getAsDouble( key1, key2, ... )` | Double | Cast to double/decimal |
+| `getAsDate( key1, key2, ... )` | DateTime | Cast to DateTime object |
+| `getAsStruct( key1, key2, ... )` | IStruct | Cast to struct/map |
+| `getAsArray( key1, key2, ... )` | Array | Cast to array |
+| `getAsKey( key1, key2, ... )` | Key | Cast to Key object |
+
+All typed getters also accept an array of keys, for example `getAsString( ["server", "name"] )`.
 
 ```js
 nav = dataNavigate( serverConfig );
 
-// Explicit type casting
-port = nav.getAsInteger( "server", "port", 8080 );           // 8080 (integer)
-timeout = nav.getAsLong( "server", "timeout", 5000 );        // 5000L (long)
-loadFactor = nav.getAsDouble( "server", "loadFactor", 0.75 ); // 0.75 (double)
-sslEnabled = nav.getAsBoolean( "server", "ssl", false );     // true/false
-lastUpdated = nav.getAsDate( "server", "lastUpdated" );      // DateTime
+// Explicit type casting (the values must exist)
+port = nav.getAsInteger( "server", "port" )            // integer
+timeout = nav.getAsLong( "server.timeout" )            // long
+loadFactor = nav.getAsDouble( "server", "loadFactor" ) // double
+sslEnabled = nav.getAsBoolean( "server", "ssl" )       // true/false
+lastUpdated = nav.getAsDate( "server", "lastUpdated" ) // DateTime
 
 // Complex types
-dbConfig = nav.getAsStruct( "database" );                    // IStruct
-serverList = nav.getAsArray( "servers" );                    // Array
-keyName = nav.getAsKey( "keyField", "defaultKey" );          // Key object
+dbConfig = nav.getAsStruct( "database" )               // IStruct
+serverList = nav.getAsArray( "servers" )               // Array
+keyName = nav.getAsKey( "keyField" )                   // Key object
 
 // Useful when parsing configuration strings
-maxConnections = nav.getAsInteger( "pool", "max", "10" );    // Parses "10" to 10
-retryEnabled = nav.getAsBoolean( "retry", "enabled", "yes" ); // Parses "yes" to true
+// { "pool": { "max": "10" }, "retry": { "enabled": "yes" } }
+maxConnections = nav.getAsInteger( "pool", "max" )     // Parses "10" to 10
+retryEnabled = nav.getAsBoolean( "retry", "enabled" )  // Parses "yes" to true
+
+// Typed value with a default: getOrDefault() plus a cast
+port = nav.getOrDefault( "server.port", 8080 ) castAs "int"
 ```
 
 {% hint style="info" %}
@@ -626,7 +614,7 @@ retryEnabled = nav.getAsBoolean( "retry", "enabled", "yes" ); // Parses "yes" to
 
 ### `query( path ):Array`
 
-Query the data structure using a path expression and return all matching values as an Array. Unlike `get()`, which returns a single value, `query()` fans out at wildcards, slices, and filters to collect every match. Null values that are explicitly reachable are preserved in the result.
+Query the data structure using a path expression and return all matching values as an Array. Unlike `get()`, which returns a single value, `query()` fans out at wildcards, slices, and filters to collect every match. Null values that are explicitly reachable are preserved in the result. When nothing matches, `query()` returns an empty array.
 
 ```js
 nav = dataNavigate( config );
@@ -654,6 +642,9 @@ nav.query( "items[?(@.active == true)]" );
 
 // Null values are preserved
 nav.query( "settings.nullable" );        // [ null ]
+
+// No match returns an empty array
+nav.query( "missing.key" );              // []
 ```
 
 ### `getByKey( key ):Object`
@@ -670,8 +661,8 @@ nav.getByKey( "value.sep" );                    // "root"
 nav.from( "settings" ).getByKey( "value.sep" ); // "nested"
 nav.getByKey( "settings.value.sep" );           // null (exact key lookup only)
 
-// Compare with get() which interprets dots as path navigation:
-nav.get( "settings.value.sep" );                // "nested" (path navigation)
+// Compare with get(), which splits on every dot:
+nav.get( "settings.value.sep" );                // null (looks for settings > value > sep)
 ```
 
 ### `hasByKey( key ):boolean`
@@ -693,28 +684,28 @@ nav.hasByKey( "settings.value.sep" );           // false (exact key doesn't exis
 
 ### `ifPresent( key, consumer ):Navigator`
 
-Execute a function if a key exists in the current segment. Returns the navigator for chaining.
+Execute a function if a key exists in the current segment. Returns the navigator for chaining. The examples use closures (`=>`) because they call functions defined outside the callback.
 
 ```js
 nav = dataNavigate( userProfile );
 
 // Execute if key exists
-nav.ifPresent( "email", ( email ) -> {
+nav.ifPresent( "email", ( email ) => {
     println( "User email: #email#" );
     sendWelcomeEmail( email );
 } );
 
 // Process optional configuration
-nav.ifPresent( "analytics", ( analyticsConfig ) -> {
+nav.ifPresent( "analytics", ( analyticsConfig ) => {
     enableAnalytics( analyticsConfig );
     println( "Analytics enabled" );
 } );
 
 // Chain multiple conditional checks
 nav
-    .ifPresent( "email", ( email ) -> sendEmail( email ) )
-    .ifPresent( "phone", ( phone ) -> sendSMS( phone ) )
-    .ifPresent( "pushToken", ( token ) -> sendPush( token ) );
+    .ifPresent( "email", ( email ) => sendEmail( email ) )
+    .ifPresent( "phone", ( phone ) => sendSMS( phone ) )
+    .ifPresent( "pushToken", ( token ) => sendPush( token ) );
 ```
 
 ### `ifPresentOrElse( key, consumer, orElseAction ):Navigator`
@@ -727,11 +718,11 @@ nav = dataNavigate( userProfile );
 // Execute with fallback
 nav.ifPresentOrElse(
     "phone",
-    ( phone ) -> {
+    ( phone ) => {
         println( "Calling: #phone#" );
         makePhoneCall( phone );
     },
-    () -> {
+    () => {
         println( "No phone number available" );
         sendEmailInstead();
     }
@@ -740,8 +731,8 @@ nav.ifPresentOrElse(
 // Configuration with fallback
 nav.ifPresentOrElse(
     "cache",
-    ( cacheConfig ) -> setupCaching( dataNavigate( cacheConfig ) ),
-    () -> {
+    ( cacheConfig ) => setupCaching( dataNavigate( cacheConfig ) ),
+    () => {
         println( "No cache configuration, using defaults" );
         setupDefaultCaching();
     }
@@ -750,8 +741,8 @@ nav.ifPresentOrElse(
 // Notification strategy
 nav.ifPresentOrElse(
     "preferredContact",
-    ( method ) -> contactVia( method ),
-    () -> useDefaultContactMethod()
+    ( method ) => contactVia( method ),
+    () => useDefaultContactMethod()
 );
 ```
 
@@ -769,18 +760,18 @@ function loadAppConfig( configPath ) {
     var nav = dataNavigate( configPath )
 
     return {
-        "appName": nav.get( ["app", "name"], "Unknown App" ),
-        "version": nav.get( ["app", "version"], "1.0.0" ),
-        "debug": nav.get( ["app", "debug"], false ),
+        "appName": nav.getOrDefault( "app.name", "Unknown App" ),
+        "version": nav.getOrDefault( "app.version", "1.0.0" ),
+        "debug": nav.getOrDefault( "app.debug", false ),
         "database": {
-            "host": nav.get( ["database", "host"], "localhost" ),
-            "port": nav.get( ["database", "port"], 5432 ),
-            "ssl": nav.get( ["database", "ssl"], true )
+            "host": nav.getOrDefault( "database.host", "localhost" ),
+            "port": nav.getOrDefault( "database.port", 5432 ),
+            "ssl": nav.getOrDefault( "database.ssl", true )
         },
         "cache": {
-            "enabled": nav.get( ["cache", "enabled"], true ),
-            "provider": nav.get( ["cache", "provider"], "memory" ),
-            "ttl": nav.get( ["cache", "ttl"], 3600 )
+            "enabled": nav.getOrDefault( "cache.enabled", true ),
+            "provider": nav.getOrDefault( "cache.provider", "memory" ),
+            "ttl": nav.getOrDefault( "cache.ttl", 3600 )
         }
     }
 }
@@ -799,22 +790,22 @@ function processUserData( apiResponse ) {
     var users = [ ]
 
     // Check if response is successful
-    if ( nav.getAsBoolean( "success", false ) ) {
+    if ( nav.getOrDefault( "success", false ) ) {
         // Navigate to user data
         var userNav = nav.from( ["data", "users"] )
 
         if ( userNav.isPresent() ) {
-            var userArray = userNav.getAsArray( "items", [ ] )
+            var userArray = userNav.getOrDefault( "items", [ ] )
 
             for ( var userData in userArray ) {
                 var userDataNav = dataNavigate( userData )
 
                 users.append( {
                     "id": userDataNav.get( "id" ),
-                    "name": userDataNav.get( ["profile", "fullName"], "Unknown" ),
-                    "email": userDataNav.get( ["contact", "email"] ),
-                    "active": userDataNav.get( ["status", "active"], false ),
-                    "lastLogin": userDataNav.get( ["activity", "lastLogin"] )
+                    "name": userDataNav.getOrDefault( "profile.fullName", "Unknown" ),
+                    "email": userDataNav.get( "contact", "email" ),
+                    "active": userDataNav.getOrDefault( "status.active", false ),
+                    "lastLogin": userDataNav.get( "activity", "lastLogin" )
                 } )
             }
         }
@@ -854,25 +845,26 @@ function createFeatureManager( configData ) {
     var nav = dataNavigate( configData )
 
     return {
-        "isEnabled": ( feature ) -> {
-            return nav.get( ["features", feature, "enabled"], false )
+        "isEnabled": ( feature ) => {
+            return nav.getOrDefault( "features.#feature#.enabled", false )
         },
 
-        "getConfig": ( feature ) -> {
-            var featureNav = nav.from( ["features", feature] )
+        "getConfig": ( feature ) => {
+            // from() re-scopes a navigator in place, so use a separate one
+            var featureNav = dataNavigate( configData ).from( "features", feature )
             if ( featureNav.isEmpty() ) {
                 return { }
             }
 
             return {
-                "enabled": featureNav.get( "enabled", false ),
-                "rolloutPercent": featureNav.get( "rollout", 100 ),
-                "environments": featureNav.get( "environments", [ ] ),
-                "config": featureNav.get( "config", { } )
+                "enabled": featureNav.getOrDefault( "enabled", false ),
+                "rolloutPercent": featureNav.getOrDefault( "rollout", 100 ),
+                "environments": featureNav.getOrDefault( "environments", [ ] ),
+                "config": featureNav.getOrDefault( "config", { } )
             }
         },
 
-        "shouldShowForUser": ( feature, userID ) -> {
+        "shouldShowForUser": ( feature, userID ) => {
             var config = this.getConfig( feature )
             if ( !config.enabled ) return false
 
@@ -920,25 +912,25 @@ function getDatabaseConfig( environment = "development" ) {
     }
 
     var config = {
-        "driver": envNav.get( "driver", "mysql" ),
-        "host": envNav.get( "host", "localhost" ),
-        "port": envNav.get( "port", 3306 ),
-        "database": envNav.get( "database", "myapp" ),
-        "username": envNav.get( "username", "root" ),
-        "password": envNav.get( "password", "" ),
-        "ssl": envNav.get( "ssl", false ),
+        "driver": envNav.getOrDefault( "driver", "mysql" ),
+        "host": envNav.getOrDefault( "host", "localhost" ),
+        "port": envNav.getOrDefault( "port", 3306 ),
+        "database": envNav.getOrDefault( "database", "myapp" ),
+        "username": envNav.getOrDefault( "username", "root" ),
+        "password": envNav.getOrDefault( "password", "" ),
+        "ssl": envNav.getOrDefault( "ssl", false ),
         "pooling": {
-            "enabled": envNav.get( ["pool", "enabled"], true ),
-            "maxConnections": envNav.get( ["pool", "max"], 10 ),
-            "timeout": envNav.get( ["pool", "timeout"], 30 )
+            "enabled": envNav.getOrDefault( "pool.enabled", true ),
+            "maxConnections": envNav.getOrDefault( "pool.max", 10 ),
+            "timeout": envNav.getOrDefault( "pool.timeout", 30 )
         }
     }
 
-    // Apply global settings
+    // Apply global settings (this re-scopes nav, and envNav with it, to "global")
     var globalNav = nav.from( "global" )
     if ( globalNav.isPresent() ) {
-        config.charset = globalNav.get( "charset", "utf8" )
-        config.timezone = globalNav.get( "timezone", "UTC" )
+        config.charset = globalNav.getOrDefault( "charset", "utf8" )
+        config.timezone = globalNav.getOrDefault( "timezone", "UTC" )
     }
 
     return config
@@ -957,32 +949,32 @@ function setupLogging( logConfigPath ) {
     var loggers = [ ]
 
     // Get global log level
-    var globalLevel = nav.get( ["logging", "level"], "INFO" )
+    var globalLevel = nav.getOrDefault( "logging.level", "INFO" )
 
     // Process appenders
     var appendersNav = nav.from( ["logging", "appenders"] )
     if ( appendersNav.isPresent() ) {
 
         // Console appender
-        appendersNav.ifPresent( "console", consoleConfig -> {
+        appendersNav.ifPresent( "console", ( consoleConfig ) => {
             var consoleNav = dataNavigate( consoleConfig )
             loggers.append( {
                 "type": "console",
-                "level": consoleNav.get( "level", globalLevel ),
-                "pattern": consoleNav.get( "pattern", "%d{yyyy-MM-dd HH:mm:ss} - %m%n" ),
-                "colored": consoleNav.get( "colored", true )
+                "level": consoleNav.getOrDefault( "level", globalLevel ),
+                "pattern": consoleNav.getOrDefault( "pattern", "%d{yyyy-MM-dd HH:mm:ss} - %m%n" ),
+                "colored": consoleNav.getOrDefault( "colored", true )
             } )
         } )
 
         // File appender
-        appendersNav.ifPresent( "file", fileConfig -> {
+        appendersNav.ifPresent( "file", ( fileConfig ) => {
             var fileNav = dataNavigate( fileConfig )
             loggers.append( {
                 "type": "file",
-                "level": fileNav.get( "level", globalLevel ),
-                "path": fileNav.get( "path", "/logs/app.log" ),
-                "maxSize": fileNav.get( "maxSize", "10MB" ),
-                "maxFiles": fileNav.get( "maxFiles", 5 )
+                "level": fileNav.getOrDefault( "level", globalLevel ),
+                "path": fileNav.getOrDefault( "path", "/logs/app.log" ),
+                "maxSize": fileNav.getOrDefault( "maxSize", "10MB" ),
+                "maxFiles": fileNav.getOrDefault( "maxFiles", 5 )
             } )
         } )
     }
@@ -1011,11 +1003,11 @@ function getSecureConfig( configPath ) {
         return {
             "encryption": {
                 "algorithm": secNav.getOrThrow( "encryption", "algorithm" ),
-                "keyLength": secNav.get( ["encryption", "keyLength"], 256 ) // Keep as number
+                "keyLength": secNav.getOrDefault( "encryption.keyLength", 256 ) // Keep as number
             },
             "authentication": {
-                "provider": secNav.get( ["auth", "provider"], "local" ),
-                "timeout": secNav.get( ["auth", "timeout"], 3600 ) // Keep as number
+                "provider": secNav.getOrDefault( "auth.provider", "local" ),
+                "timeout": secNav.getOrDefault( "auth.timeout", 3600 ) // Keep as number
             }
         }
 
@@ -1071,9 +1063,9 @@ function loadConfigWithFallbacks( primaryPath, fallbackPath ) {
 
 function extractConfig( nav ) {
     return {
-        "app": nav.get( "name", "DefaultApp" ),
-        "port": nav.get( ["server", "port"], 8080 ),
-        "debug": nav.get( "debug", false )
+        "app": nav.getOrDefault( "name", "DefaultApp" ),
+        "port": nav.getOrDefault( "server.port", 8080 ),
+        "debug": nav.getOrDefault( "debug", false )
     }
 }
 ```
@@ -1138,7 +1130,7 @@ function validateConfig( configData ) {
     }
 
     // Type validations
-    nav.ifPresent( "server", serverConfig -> {
+    nav.ifPresent( "server", ( serverConfig ) => {
         var serverNav = dataNavigate( serverConfig )
         var port = serverNav.get( "port" )
 
@@ -1162,22 +1154,22 @@ function validateConfig( configData ) {
 
 ### 1. Use Meaningful Defaults
 
-Always provide sensible defaults for optional configuration values.
+Always provide sensible defaults for optional configuration values with `getOrDefault()`.
 
 ```js
 // ✅ Good: Provides complete default configuration
-serverConfig = nav.get( "server", {
+serverConfig = nav.getOrDefault( "server", {
     "host": "localhost",
     "port": 8080,
     "ssl": false,
     "timeout": 30,
     "maxConnections": 100
-} );
+} )
 
 // ✅ Good: Individual defaults for each value
-host = nav.get( ["server", "host"], "localhost" );
-port = nav.get( ["server", "port"], 8080 );
-ssl = nav.get( ["server", "ssl"], false );
+host = nav.getOrDefault( "server.host", "localhost" )
+port = nav.getOrDefault( "server.port", 8080 )
+ssl = nav.getOrDefault( "server.ssl", false )
 ```
 
 ### 2. Validate Critical Configuration
@@ -1196,17 +1188,17 @@ apiKey = nav.get( ["api", "key"] ); // Returns null, error happens later
 
 ### 3. Leverage Dynamic Typing
 
-BoxLang automatically handles type conversions with `get()` - use typed getters only when needed.
+BoxLang automatically handles type conversions with `get()` and `getOrDefault()`. Use typed getters only when needed.
 
 ```js
-// ✅ Good: Simple get() for most cases (dynamic typing handles it)
-enabled = nav.get( ["feature", "enabled"], false );      // boolean
-maxRetries = nav.get( ["http", "maxRetries"], 3 );       // number
-serverName = nav.get( ["server", "name"], "default" );   // string
-dbConfig = nav.get( "database" );                       // struct
+// ✅ Good: Simple get() / getOrDefault() for most cases (dynamic typing handles it)
+enabled = nav.getOrDefault( "feature.enabled", false )      // boolean
+maxRetries = nav.getOrDefault( "http.maxRetries", 3 )       // number
+serverName = nav.getOrDefault( "server.name", "default" )   // string
+dbConfig = nav.get( "database" )                           // struct
 
 // ⚠️ Only use typed getters when you need explicit casting
-port = nav.getAsInteger( "server", "port", "8080" );   // Parses string "8080" to 8080
+port = nav.getAsInteger( "server", "port" )   // Parses a string "8080" to 8080
 ```
 
 ### 4. Check Sections Before Processing
@@ -1215,18 +1207,18 @@ Use `isPresent()` / `isEmpty()` to check if a section exists before working with
 
 ```js
 // ✅ Good: Check before processing
-cacheNav = nav.from( "cache" );
+cacheNav = nav.from( "cache" )
 if ( cacheNav.isPresent() ) {
-    setupCaching( cacheNav );
+    setupCaching( cacheNav )
 } else {
-    println( "No cache configuration, using defaults" );
-    useDefaultCaching();
+    println( "No cache configuration, using defaults" )
+    useDefaultCaching()
 }
 
 // ✅ Good: Use ifPresent for conditional setup
-nav.ifPresent( "analytics", ( config ) -> {
-    enableAnalytics( dataNavigate( config ) );
-} );
+nav.ifPresent( "analytics", ( config ) => {
+    enableAnalytics( dataNavigate( config ) )
+} )
 ```
 
 ### 5. Use Conditional Methods for Optional Features
@@ -1236,16 +1228,16 @@ Leverage `ifPresent()` and `ifPresentOrElse()` for clean conditional logic.
 ```js
 // ✅ Good: Clean conditional processing
 nav
-    .ifPresent( "email", ( email ) -> sendEmail( email ) )
-    .ifPresent( "sms", ( phone ) -> sendSMS( phone ) )
-    .ifPresent( "push", ( token ) -> sendPush( token ) );
+    .ifPresent( "email", ( email ) => sendEmail( email ) )
+    .ifPresent( "sms", ( phone ) => sendSMS( phone ) )
+    .ifPresent( "push", ( token ) => sendPush( token ) )
 
 // ✅ Good: With fallback
 nav.ifPresentOrElse(
     "customLogger",
-    ( config ) -> setupCustomLogger( config ),
-    () -> setupDefaultLogger()
-);
+    ( config ) => setupCustomLogger( config ),
+    () => setupDefaultLogger()
+)
 ```
 
 ### 6. Structure Navigation Logically
@@ -1254,15 +1246,15 @@ Navigate to sections once and reuse the navigator.
 
 ```js
 // ✅ Good: Navigate once, reuse
-dbNav = nav.from( ["database", "connection"] );
-host = dbNav.get( "host", "localhost" );
-port = dbNav.get( "port", 5432 );
-maxPool = dbNav.get( ["pool", "max"], 10 );
+dbNav = nav.from( ["database", "connection"] )
+host = dbNav.getOrDefault( "host", "localhost" )
+port = dbNav.getOrDefault( "port", 5432 )
+maxPool = dbNav.getOrDefault( "pool.max", 10 )
 
-// ❌ Avoid: Repeated navigation
-host = nav.get( ["database", "connection", "host"], "localhost" );
-port = nav.get( ["database", "connection", "port"], 5432 );
-maxPool = nav.get( ["database", "connection", "pool", "max"], 10 );
+// ❌ Avoid: Repeating the full path
+host = nav.getOrDefault( "database.connection.host", "localhost" )
+port = nav.getOrDefault( "database.connection.port", 5432 )
+maxPool = nav.getOrDefault( "database.connection.pool.max", 10 )
 ```
 
 ### 7. Log Configuration Decisions
@@ -1271,24 +1263,24 @@ Log when using fallbacks or defaults for troubleshooting.
 
 ```js
 // ✅ Good: Log configuration decisions
-timeout = nav.get( "api", "timeout" );
+timeout = nav.get( "api", "timeout" )
 if ( isNull( timeout ) ) {
-    timeout = 30;
-    println( "No API timeout configured, using default: 30s" );
+    timeout = 30
+    println( "No API timeout configured, using default: 30s" )
 }
 
 // ✅ Good: Use ifPresentOrElse with logging
 nav.ifPresentOrElse(
     "redis",
-    ( config ) -> {
-        println( "Using Redis configuration" );
-        setupRedis( dataNavigate( config ) );
+    ( config ) => {
+        println( "Using Redis configuration" )
+        setupRedis( dataNavigate( config ) )
     },
-    () -> {
-        println( "No Redis config, using in-memory cache" );
-        setupMemoryCache();
+    () => {
+        println( "No Redis config, using in-memory cache" )
+        setupMemoryCache()
     }
-);
+)
 ```
 
 ### 8. Handle Multiple Data Sources
@@ -1333,16 +1325,19 @@ function loadValidatedConfig( configPath ) {
 
 ### 10. Keep Navigation Chains Readable
 
-Break long navigation chains into logical steps.
+Pass the whole path to one `from()` call, or use a path expression, instead of chaining `from()` calls.
 
 ```js
-// ✅ Good: Readable steps
-appNav = nav.from( "application" );
-featuresNav = appNav.from( "features" );
-cacheConfig = featuresNav.get( "caching" );
+// ✅ Good: One from() call with the full path, then read relative keys
+featuresNav = nav.from( "application", "features" )
+cacheConfig = featuresNav.get( "caching" )
 
-// ❌ Avoid: Long, hard-to-read chains
-cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" );
+// ✅ Also good: a single path expression
+cacheConfig = nav.get( "application.features.caching" )
+
+// ❌ Wrong: from() always starts at the root, so the second call
+// looks for a top-level "features" key and finds nothing
+cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" )
 ```
 
 </details>
@@ -1353,39 +1348,29 @@ cacheConfig = nav.from( "application" ).from( "features" ).get( "caching" );
 
 | Category | Method | Returns | Description |
 |----------|--------|---------|-------------|
-| **Navigation** | `from( key )` | Navigator | Navigate to a single nested segment (supports JSONPath since 1.14.0) |
-| | `from( [key1, key2, ...] )` | Navigator | Navigate to a nested segment using an array path |
-| | `has( key )` | boolean | Check if a single key exists (supports JSONPath expressions since 1.14.0) |
-| | `has( [key1, key2, ...] )` | boolean | Check if a nested path exists (supports JSONPath expressions) |
-| | `hasByKey( key )` | boolean | Check if exact key exists — no path parsing (since 1.14.0) |
+| **Navigation** | `from( key1, key2, ... )` | Navigator | Scope the navigator to a nested segment, starting from the root (plain keys only) |
+| | `from( [key1, key2, ...] )` | Navigator | Scope the navigator to a nested segment using an array of keys |
+| | `has( key )` | boolean | Check if a key or path expression matches (supports JSONPath expressions since 1.14.0) |
+| | `has( key1, key2, ... )` / `has( [key1, key2, ...] )` | boolean | Check if a nested path exists |
+| | `hasByKey( key )` | boolean | Check if exact key exists, no path parsing (since 1.14.0) |
 | | `isEmpty()` | boolean | Check if segment is empty |
 | | `isPresent()` | boolean | Check if segment has data |
-| **Retrieval** | `get( key, [default] )` | Object | Get single key value with optional default (supports JSONPath expressions since 1.14.0) |
-| | `get( [key1, key2, ...], [default] )` | Object | Get nested value with optional default |
-| | `getOrDefault( key, defaultValue )` | Object | Get single key value or return default — guaranteed non-null (since 1.14.0) |
-| | `getOrDefault( [key1, key2, ...], defaultValue )` | Object | Get nested value or return default (supports JSONPath since 1.14.0) |
+| **Retrieval** | `get( key )` | Object | Get a value or `null` (dot paths, indexes and recursive descent since 1.14.0) |
+| | `get( key1, key2, ... )` / `get( [key1, key2, ...] )` | Object | Get a nested value or `null` |
+| | `getOrDefault( key, defaultValue )` | Object | Get a value (single key or path expression) or return the default (since 1.14.0) |
 | | `getOrThrow( key )` | Object | Get single key value or throw exception |
-| | `getOrThrow( [key1, key2, ...] )` | Object | Get nested value or throw exception |
-| | `getByKey( key )` | Object | Get value by exact key lookup — no path parsing (since 1.14.0) |
-| | `query( path )` | Array | Get all matching values as array — JSONPath multi-result (since 1.14.0) |
-| | `getAsString( key, [default] )` | String | Get value as string |
-| | `getAsString( [key1, key2, ...], [default] )` | String | Get nested value as string |
-| | `getAsBoolean( key, [default] )` | Boolean | Get value as boolean |
-| | `getAsBoolean( [key1, key2, ...], [default] )` | Boolean | Get nested value as boolean |
-| | `getAsInteger( key, [default] )` | Integer | Get value as integer |
-| | `getAsInteger( [key1, key2, ...], [default] )` | Integer | Get nested value as integer |
-| | `getAsLong( key, [default] )` | Long | Get value as long |
-| | `getAsLong( [key1, key2, ...], [default] )` | Long | Get nested value as long |
-| | `getAsDouble( key, [default] )` | Double | Get value as double |
-| | `getAsDouble( [key1, key2, ...], [default] )` | Double | Get nested value as double |
-| | `getAsDate( key, [default] )` | DateTime | Get value as date |
-| | `getAsDate( [key1, key2, ...], [default] )` | DateTime | Get nested value as date |
-| | `getAsStruct( key, [default] )` | IStruct | Get value as struct |
-| | `getAsStruct( [key1, key2, ...], [default] )` | IStruct | Get nested value as struct |
-| | `getAsArray( key, [default] )` | Array | Get value as array |
-| | `getAsArray( [key1, key2, ...], [default] )` | Array | Get nested value as array |
-| | `getAsKey( key, [default] )` | Key | Get value as Key object |
-| | `getAsKey( [key1, key2, ...], [default] )` | Key | Get nested value as Key object |
+| | `getOrThrow( key1, key2, ... )` / `getOrThrow( [key1, key2, ...] )` | Object | Get nested value or throw exception |
+| | `getByKey( key )` | Object | Get value by exact key lookup, no path parsing (since 1.14.0) |
+| | `query( path )` | Array | Get all matching values as an array, empty if none (since 1.14.0) |
+| | `getAsString( key1, key2, ... )` | String | Get value as string (throws if missing) |
+| | `getAsBoolean( key1, key2, ... )` | Boolean | Get value as boolean (throws if missing) |
+| | `getAsInteger( key1, key2, ... )` | Integer | Get value as integer (throws if missing) |
+| | `getAsLong( key1, key2, ... )` | Long | Get value as long (throws if missing) |
+| | `getAsDouble( key1, key2, ... )` | Double | Get value as double (throws if missing) |
+| | `getAsDate( key1, key2, ... )` | DateTime | Get value as date (throws if missing) |
+| | `getAsStruct( key1, key2, ... )` | IStruct | Get value as struct (throws if missing) |
+| | `getAsArray( key1, key2, ... )` | Array | Get value as array (throws if missing) |
+| | `getAsKey( key1, key2, ... )` | Key | Get value as Key object (throws if missing) |
 | **Conditional** | `ifPresent( key, consumer )` | Navigator | Execute if key exists |
 | | `ifPresentOrElse( key, consumer, orElse )` | Navigator | Execute with fallback |
 
@@ -1402,7 +1387,6 @@ Data Navigators offer a robust and fluent way to work with complex data structur
 ✅ **Fluent API** - Chainable methods that read naturally
 ✅ **Flexible Sources** - JSON files, strings, structures, and maps
 ✅ **Error Handling** - Graceful fallbacks (`getOrDefault()`) and strict access (`getOrThrow()`)
-✅ **Immutable** - Thread-safe navigation operations
 ✅ **Conditional Processing** - Execute code only when data is present
 ✅ **JSONPath Expressions** - Compact string syntax: dot notation, array indexing, recursive descent (`..`), wildcards (`*`), slices (`[1:3]`), and filters (`[?(@.active)]`)
 ✅ **Exact-Key Access** - `getByKey()` / `hasByKey()` for keys containing dots or brackets
@@ -1412,7 +1396,7 @@ Data Navigators offer a robust and fluent way to work with complex data structur
 Whether you're processing API responses, managing application configuration, or working with complex data structures, Data Navigators make your code more robust and maintainable.
 
 {% hint style="success" %}
-**Pro Tip**: Start using Data Navigators for all configuration loading and API response processing. The safe navigation and built-in defaults will prevent entire classes of runtime errors.
+**Pro Tip**: Start using Data Navigators for all configuration loading and API response processing. Safe navigation and `getOrDefault()` fallbacks prevent entire classes of runtime errors.
 {% endhint %}
 
 ---
