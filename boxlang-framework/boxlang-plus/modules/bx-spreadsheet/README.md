@@ -39,7 +39,7 @@ The **BoxLang Spreadsheet Module** (`bx-spreadsheet`) offers three distinct APIs
 - 📄 **Multi-Sheet Support** - Create, manage, copy, and manipulate multiple worksheets
 - 🚀 **High Performance** - Built on Apache POI for reliable, efficient processing
 - 🔧 **Comprehensive API** - 85+ BIF functions and full component support
-- 🤖 **Automatic Resource Management** - No need to manually close workbooks
+- 🤖 **Automatic Resource Management** - Standard reads release the source file automatically; opt-in `SpreadsheetOpen()` / `action="open"` keeps a file-backed workbook open and requires `.close()`
 - ❄️ **Freeze Panes** - Lock rows/columns for better viewing
 - 📐 **Auto-sizing** - Automatically adjust column widths
 - 🔗 **Hyperlinks** - Add and manage cell hyperlinks
@@ -119,6 +119,50 @@ csvData = Spreadsheet( "report.xlsx" ).toCSV();
 queryData = Spreadsheet( "report.xlsx" ).toQuery();
 arrayData = Spreadsheet( "report.xlsx" ).toArray();
 ```
+
+### Read vs Open: Choosing the Right Method
+
+| Mode | APIs | Source file handle | Memory usage | When to use it |
+|------|------|--------------------|--------------|----------------|
+| **Read** (default) | `SpreadsheetRead( src )`, `Spreadsheet( path )`, `<bx:spreadsheet action="read" ...>` | Loaded into memory and **closed automatically** before returning | Entire workbook in memory | Normal reads, queries, and most day-to-day work. No close call is needed. |
+| **Open** (opt-in) | `SpreadsheetOpen( src )`, `<bx:spreadsheet action="open" ...>` | **Stays open and locked** until `.close()` | File-backed — POI can read parts lazily | Large workbooks where avoiding a full in-memory load matters. You **must** close the spreadsheet when finished. |
+
+**Read** (auto-releases the source file):
+
+```js
+// Loaded into memory; source file is already released
+sheet = SpreadsheetRead( "products.xlsx" );
+data = sheet.toArray();
+
+// Fluent API equivalent
+report = Spreadsheet( "report.xlsx" );
+queryData = report.toQuery();
+```
+
+**Open** (file-backed; call `.close()` when done):
+
+```js
+// Files stay open and locked until .close()
+largeSheet = SpreadsheetOpen( src="large-report.xlsx" );
+
+try {
+    value = largeSheet.getCellValue( 1, 1 );
+    // ... work with the spreadsheet ...
+} finally {
+    // REQUIRED: release the file handle
+    largeSheet.close();
+}
+```
+
+```xml
+<!-- Keeps the file open; name holds the file-backed spreadsheet -->
+<bx:spreadsheet action="open" src="large-report.xlsx" name="largeSheet" />
+
+<!-- REQUIRED: release the file handle when finished -->
+<bx:set largeSheet.close() />
+```
+
+> ⚠️ **Remember:** `.close()` is required for spreadsheets opened with `SpreadsheetOpen()` or `<bx:spreadsheet action="open">`. It is not required for spreadsheets returned by `SpreadsheetRead()`, `Spreadsheet( path )`, or `action="read"` because those release the source file automatically (calling `.close()` on them is still safe and releases their in-memory workbook resources).
 
 ---
 
@@ -234,10 +278,12 @@ The Fluent API provides several advantages over traditional approaches:
 | Operation | Fluent API | BIF Equivalent |
 |-----------|------------|----------------|
 | Create new | `Spreadsheet()` | `SpreadsheetNew()` |
-| Load file | `Spreadsheet("file.xlsx")` | `SpreadsheetRead()` |
+| Load file (auto-releases source) | `Spreadsheet("file.xlsx")` | `SpreadsheetRead()` |
+| Open file-backed (requires `.close()`) | `Spreadsheet().open("file.xlsx")` | `SpreadsheetOpen()` |
 | Set cell | `.setCellValue( "Value", 1, 1 )` | `SpreadsheetSetCellValue()` |
 | Add row | `.addRow(["A", "B"])` | `SpreadsheetAddRow()` |
 | Save | `.save("file.xlsx")` | `SpreadsheetWrite()` |
+| Close opened spreadsheet | `.close()` | `SpreadsheetClose()` |
 | Export | `.toArray()` | N/A |
 
 ---

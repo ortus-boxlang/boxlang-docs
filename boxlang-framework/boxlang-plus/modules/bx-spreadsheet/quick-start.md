@@ -54,6 +54,46 @@ employees = Spreadsheet( "employees.xlsx" ).toArray();
 // ]
 ```
 
+### Read vs Open: Which One Do I Need?
+
+| Mode | APIs | Source file | When to use |
+|------|------|-------------|-------------|
+| **Read** (default) | `Spreadsheet( path )`, `SpreadsheetRead( src )`, `<bx:spreadsheet action="read" ...>` | Loaded into memory; file handle released automatically | Normal reads, queries, and most day-to-day work. No close call needed. |
+| **Open** (opt-in) | `Spreadsheet().open( path )`, `SpreadsheetOpen( src )`, `<bx:spreadsheet action="open" ...>` | Kept open and file-backed; remains locked until `.close()` | Large workbooks where avoiding a full in-memory load matters. You **must** call `.close()` when finished. |
+
+**Reading** is the default and releases the source file before returning:
+
+```js
+sheet = Spreadsheet( "data.xlsx" );
+data = sheet.toArray();
+
+// BIF equivalent
+sheet = SpreadsheetRead( "data.xlsx" );
+```
+
+**Opening** keeps the workbook file-backed for lower memory use and requires explicit cleanup:
+
+```js
+largeSheet = Spreadsheet().open( "large-report.xlsx" );
+
+try {
+    value = largeSheet.getCellValue( 1, 1 );
+    // ... work with the spreadsheet ...
+} finally {
+    // REQUIRED: release the file handle
+    largeSheet.close();
+}
+```
+
+```xml
+<bx:spreadsheet action="open" src="large-report.xlsx" name="largeSheet" />
+<bx:set largeSheet.close() />
+```
+
+{% hint style="warning" %}
+An opened spreadsheet keeps the source file locked until `.close()` is called, which can block deleting or overwriting the file, especially on network shares.
+{% endhint %}
+
 ---
 
 ## 💾 Export to Different Formats

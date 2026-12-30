@@ -15,6 +15,10 @@ The Spreadsheet Module provides **true streaming capabilities** for processing l
 
 ## 🎯 Why Use Streaming?
 
+{% hint style="info" %}
+**Streaming vs Open:** The `process()` streaming API below reads rows one at a time from a path and releases the file automatically. If you need random access to a large workbook without loading it entirely into memory, use the file-backed open mode instead: `Spreadsheet().open( path )`, `SpreadsheetOpen( src )`, or `<bx:spreadsheet action="open" ...>`. Opened spreadsheets require calling `.close()` when finished. Standard reads (`Spreadsheet( path )`, `SpreadsheetRead()`, `<bx:spreadsheet action="read">`) load into memory and release the source file automatically.
+{% endhint %}
+
 ### Traditional Loading vs. Streaming
 
 **Traditional Approach (Loads Entire File):**

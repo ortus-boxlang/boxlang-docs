@@ -145,13 +145,46 @@ sheet.save();
 
 ### Loading Files
 
+`Spreadsheet( path )` and `load()` load the workbook into memory and release the source file handle before returning. Use these for normal reads; no `.close()` call is required.
+
 ```js
-// Load file into SpreadsheetFile object
+// Load file into SpreadsheetFile object (source file is released automatically)
 sheet = Spreadsheet( "data.xlsx" );
 
 // Or use explicit load method
 sheet = Spreadsheet().load( "data.xlsx" );
 ```
+
+### Opening Files (Large Workbooks, Requires Close)
+
+For large workbooks where you want to keep the workbook file-backed to reduce memory usage, use `Spreadsheet().open()` / `SpreadsheetOpen()` or `<bx:spreadsheet action="open">`. The source file stays open and locked until you call `.close()`.
+
+```js
+// Open file-backed for lower memory usage
+largeSheet = Spreadsheet().open( "large-report.xlsx" );
+
+try {
+    value = largeSheet.getCellValue( 1, 1 );
+    // ... work with the spreadsheet ...
+} finally {
+    // REQUIRED: release the file handle
+    largeSheet.close();
+}
+```
+
+```js
+// BIF equivalent
+largeSheet = SpreadsheetOpen( src="large-report.xlsx" );
+try {
+    value = largeSheet.getCellValue( 1, 1 );
+} finally {
+    largeSheet.close();
+}
+```
+
+{% hint style="info" %}
+**Read vs Open:** Use `Spreadsheet( path )`, `load()`, `SpreadsheetRead()`, or `action="read"` for normal reads; they release the source file automatically. Use `open()` / `SpreadsheetOpen()` / `action="open"` only when you want file-backed access for large workbooks, and always call `.close()` when finished.
+{% endhint %}
 
 ### Reading Cell Values
 
