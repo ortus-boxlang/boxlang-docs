@@ -1445,6 +1445,7 @@
         * [ImageShearDrawingAxis](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/imagesheardrawingaxis.md)
         * [ImageWrite](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/imagewrite.md)
         * [IsImage](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/isimage.md)
+        * [IsImageData](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/isimagedata.md)
         * [IsImageFile](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/isimagefile.md)
         * [GetReadableImageFormats](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/getreadableimageformats.md)
         * [ImageWriteBase64](boxlang-framework/modularity/image-manipulation/reference/built-in-functions/imagewritebase64.md)

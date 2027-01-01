@@ -10,7 +10,7 @@ ImageNew( source [, width] [, height] [, imageType] [, color] )
 
 | Name      | Type    | Required | Default | Description                                                                                  |
 | --------- | ------- | -------- | ------- | -------------------------------------------------------------------------------------------- |
-| source    | any     | Yes      |         | The source for the image. Can be a file path, URL, BufferedImage, BoxImage, or empty string. |
+| source    | any     | Yes      |         | The source for the image. Can be a file path, URL, binary image data, BufferedImage, BoxImage, or empty string. |
 | width     | numeric | No       |         | Width of the new image (required if creating a blank image).                                 |
 | height    | numeric | No       |         | Height of the new image (required if creating a blank image).                                |
 | imageType | string  | No       |         | Type of image to create (e.g., "RGB", "ARGB").                                               |
@@ -25,6 +25,7 @@ ImageNew( source [, width] [, height] [, imageType] [, color] )
 Creates a new image from a variety of sources:
 
 * If `source` is a file path or URL, loads the image from that location. SVG files are rendered to an image, as with `ImageRead`.
+* If `source` is binary data, decodes it (bx-image 1.19.0 and later).
 * If `source` is a `BufferedImage`, wraps it in a `BoxImage`.
 * If `source` is a `BoxImage`, returns a copy of it.
 * If `source` is an empty string, creates a blank image using the provided `width`, `height`, `imageType`, and `color` arguments.
@@ -37,6 +38,9 @@ img = ImageNew( "images/photo.png" );
 
 // Create from URL
 img = ImageNew( "https://example.com/image.jpg" );
+
+// Create from binary data
+img = ImageNew( fileReadBinary( "images/photo.png" ) );
 
 // Create from an SVG file
 icon = ImageNew( "images/icon.svg" )

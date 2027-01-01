@@ -40,3 +40,4 @@ if ( IsImage( myVar ) ) {
 
 * Returns `true` only for BoxImage objects.
 * Use this BIF to validate variables before calling image-related functions.
+* To check binary or Base64 data, use [IsImageData](isimagedata.md).

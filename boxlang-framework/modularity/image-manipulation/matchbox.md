@@ -39,7 +39,8 @@ These functions take the same names and arguments as on the JVM:
 | Function | Member | Notes |
 | -------- | ------ | ----- |
 | `ImageRead( path, [width], [height] )` | | PNG, JPEG, GIF, WebP and SVG, detected by extension or content. Local files only. With a size, an SVG is drawn straight at that size. |
-| `ImageNew( source, [width], [height], [imageType], [color] )` | | A path reads the file, an image is copied, and `""` creates a blank image. |
+| `ImageNew( source, [width], [height], [imageType], [color] )` | | A path reads the file, binary data is decoded (1.19.0+), an image is copied, and `""` creates a blank image. |
+| [`IsImageData( [data] )`](reference/built-in-functions/isimagedata.md) | | Binary data, a Base64 string or a data URI (1.19.0+). |
 | `ImageResize( name, width, height, [interpolation] )` | `resize()` | A blank or `0` width or height keeps the aspect ratio. Interpolation: `bilinear` (default), `bicubic`, `nearest` or `lanczos`. |
 | `ImageGrayScale( name )` / `ImageGreyScale( name )` | `grayScale()` / `greyScale()` | Same gray levels as the JVM. |
 | `ImageInfo( name )` | `info()` | Returns `width`, `height` and `source`. |

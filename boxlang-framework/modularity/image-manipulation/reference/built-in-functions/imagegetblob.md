@@ -37,4 +37,5 @@ blob = ImageGetBlob(myImage);
 ## Notes
 
 * The image can be passed as a BoxImage object or as a variable name referencing an image.
-* The returned value is a byte array representing the image data.
+* The bytes are in the format of the source image. A new image, or a format that cannot be written, is encoded as PNG.
+* Before bx-image 1.19.0, the bytes were always JPEG. Use `image.toByteArray( "jpg" )` if you need JPEG.
