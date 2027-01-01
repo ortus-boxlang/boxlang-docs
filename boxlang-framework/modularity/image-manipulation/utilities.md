@@ -152,6 +152,16 @@ if (!IsImage(notImage)) {
 }
 ```
 
+### IsImageData()
+
+Check if data in memory is an image, without saving it (bx-image 1.19.0 and later):
+
+```js
+if ( IsImageData( form.imageData ) ) {
+    img = ImageReadBase64( form.imageData );
+}
+```
+
 ### IsImageFile()
 
 Check if a file is a valid image without loading it:

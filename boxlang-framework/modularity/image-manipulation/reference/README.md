@@ -238,4 +238,5 @@ ImageNew("products/large-photo.jpg")
 | [`ImageGetXMP()`](built-in-functions/imagegetxmp.md) | Metadata | `img.getXMP()` | Read the XMP packet |
 | [`ImageRemoveMetadata()`](built-in-functions/imageremovemetadata.md) | Metadata | `img.removeMetadata()` | Remove metadata types |
 | `IsImage()` | Validation | N/A | Check if variable is image |
+| [`IsImageData()`](built-in-functions/isimagedata.md) | Validation | N/A | Check if binary or Base64 data is an image |
 | `IsImageFile()` | Validation | N/A | Check if file is valid image |
